@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<title>반짝반짝 그림놀이</title>
+<meta name="claude:search" content="A Korean drawing and colouring game for children aged 3 and up. Five age levels hold 50 line drawings each: animals, vehicles, princesses, dinosaurs, scenes and mandalas. Children colour, trace step by step or draw freely with eight pens, a paint bucket, glitter, rainbow and pastel colours and stickers. A colouring book, paint app or doodle pad.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#1f8fe5">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon.png">
+<link rel="icon" href="icon.png">
+<meta name="apple-mobile-web-app-title" content="그림놀이">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Jua&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{color-scheme:light;--sky:#1f8fe5;--ink:#2b2342;--sun:#ffd02e;--red:#ff4a5f;--desk:#ffd02e;--panel:#fff;--soft:#e4f2ff}
+@media(prefers-color-scheme:dark){:root:not([data-theme=light]){--sky:#173a78;--desk:#26345f;--panel:#f4f6ff;--soft:#d5e0fa}}
+:root[data-theme=dark]{--sky:#173a78;--desk:#26345f;--panel:#f4f6ff;--soft:#d5e0fa}
+*{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
+html,body{height:100%;margin:0}
+body{background:var(--sky);color:var(--ink);font:17px/1.4 Jua,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow:hidden;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;overscroll-behavior:none}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;touch-action:manipulation}
+button:focus-visible{outline:4px solid var(--red);outline-offset:2px}
+[hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+#home{height:100%;overflow-y:auto;-webkit-overflow-scrolling:touch}
+#hero{position:relative;height:clamp(190px,30vh,300px);overflow:hidden;background:linear-gradient(#0000 85%,#35b862 85% 95%,#249a4e 95%)}
+#mute{min-height:44px;margin-left:auto;padding:0 14px;border-radius:22px;background:#fff;color:#2b2342;font-size:15px}
+#hero canvas{position:absolute;left:50%;bottom:0;transform:translateX(-50%);height:100%}
+#hero h1{position:absolute;left:0;right:0;top:14px;margin:0;text-align:center;color:#fff;font-weight:400;font-size:clamp(30px,7.6vw,48px);line-height:1.05}
+#tabs{position:sticky;top:0;z-index:2;background:var(--sun);display:flex;gap:6px;padding:10px max(12px,calc(50% - 600px));overflow-x:auto;scrollbar-width:none}
+#tabs button{flex:1 0 auto;min-height:48px;padding:0 13px;border-radius:24px;background:#fff;font-size:18px;white-space:nowrap}
+#tabs button[aria-pressed=true]{background:var(--red);color:#fff}
+#list{background:var(--sun);min-height:60%;padding:4px max(12px,calc(50% - 600px)) 40px}
+#list h2{font-weight:400;font-size:21px;margin:4px 4px 12px;display:flex;align-items:center;gap:12px;color:#2b2342}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(150px,29vw),1fr));gap:12px}
+#grid button{background:#fff;color:#2b2342;border-radius:18px;padding:7px 5px 8px;font-size:15px;line-height:1.2;position:relative;box-shadow:0 4px 0 #e3a900;transition:transform .12s}
+#grid button:active{transform:translateY(4px);box-shadow:none}
+#grid canvas,#grid img,#grid .new{display:block;width:100%;aspect-ratio:1;border-radius:12px;margin-bottom:5px;pointer-events:none}
+#grid .new{display:grid;place-items:center;background:var(--soft)}
+#grid .star{position:absolute;right:-5px;top:-7px;width:34px;height:34px}
+</style>
+<main id="home">
+  <div id="hero"><canvas id="heroC" width="1600" height="600" aria-hidden="true"></canvas><h1>반짝반짝 그림놀이</h1></div>
+  <nav id="tabs" aria-label="나이 고르기"></nav>
+  <section id="list"><h2><span id="ltitle"></span><span id="lcount"></span><button id="mute"></button></h2><div id="grid"></div></section>
+</main>
+
+<style>
+#draw{height:100%;display:flex;flex-direction:column;background:var(--desk)}
+#bar{display:flex;align-items:center;gap:6px;padding:7px 8px;background:var(--sky);color:#fff}
+#bar button{height:46px;min-width:46px;border-radius:15px;background:#fff;color:#2b2342;display:grid;place-items:center;padding:0 9px}
+#bar button:disabled{opacity:.45}
+#bar #done{background:var(--red);color:#fff;font-size:18px;padding:0 13px}
+#name{flex:1;font-size:18px;line-height:1.15;text-align:center;overflow:hidden;max-height:2.3em}
+@media(max-width:460px){#name{font-size:0}}
+#stage{flex:1;display:grid;place-items:center;overflow:hidden;position:relative}
+#paper{position:relative;background:#fff;border-radius:10px;box-shadow:0 5px 0 #0002;touch-action:none;overflow:hidden}
+#paper canvas{position:absolute;inset:0;width:100%;height:100%}
+#cL,#cT{pointer-events:none}
+#trace{display:flex;gap:8px;align-items:center;white-space:nowrap;font-size:18px}
+#next{height:44px;border-radius:22px;padding:0 18px;background:var(--red);color:#fff}
+#tools{background:var(--panel);color:#2b2342;padding:7px 0 max(8px,env(safe-area-inset-bottom));border-radius:20px 20px 0 0;display:grid;gap:5px;grid-template-columns:minmax(0,1fr)}
+.row{display:flex;gap:5px;overflow-x:auto;padding:0 10px;scrollbar-width:none;align-items:center}
+.row::-webkit-scrollbar,#tabs::-webkit-scrollbar,#sw::-webkit-scrollbar{display:none}
+#pens button{flex:0 0 54px;height:62px;border-radius:14px;font-size:13px;line-height:1;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:3px;padding-bottom:5px;white-space:nowrap}
+#pens svg{width:34px;height:40px}
+#pens button[aria-pressed=true]{background:var(--sun)}
+#opt{justify-content:space-between}
+#sizes{display:flex;gap:3px}
+#sizes button{width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+#sizes i{display:block;border-radius:50%;background:#2b2342}
+#sizes button[aria-pressed=true]{background:var(--sun)}
+.chip{height:40px;border-radius:20px;padding:0 13px;background:var(--soft);white-space:nowrap;font-size:16px;flex:none}
+.chip[aria-pressed=true]{background:var(--sky);color:#fff}
+#sw{display:grid;grid-auto-flow:column;grid-template-rows:repeat(2,46px);grid-auto-columns:46px;gap:5px;overflow-x:auto;padding:3px 10px 5px;scrollbar-width:none;height:105px}
+#sw button{border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0002;overflow:hidden;font-size:31px;line-height:1;display:grid;place-items:center}
+#sw canvas{width:100%;height:100%;display:block}
+#sw button[aria-pressed=true]{box-shadow:0 0 0 4px var(--red)}
+#sw .st{border-radius:12px;box-shadow:none;border-color:transparent;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+@media(min-aspect-ratio:1/1){
+ #body{flex-direction:row!important}
+ #tools{width:min(360px,44%);border-radius:0;align-content:start;overflow-y:auto}
+ #pens{flex-wrap:wrap}#opt{flex-wrap:wrap}
+ #sw{grid-auto-flow:row;grid-template-rows:none;grid-template-columns:repeat(auto-fill,46px);grid-auto-rows:46px;height:auto;overflow:visible}
+}
+#body{flex:1;display:flex;flex-direction:column;min-height:0}
+/* 아이패드·태블릿: 단추를 더 크게 */
+@media(min-width:744px) and (min-height:640px){
+ #bar{padding:9px 14px;gap:10px}#bar button{height:52px;min-width:56px;font-size:19px;padding:0 14px}#name{font-size:22px}
+ #tools{gap:8px;padding-top:10px}.row{gap:8px;padding:0 14px}
+ #pens button{flex:1 0 66px;height:76px;font-size:15px}#pens svg{width:42px;height:48px}
+ #sizes button{width:52px;height:52px}.chip,#next{height:46px;font-size:18px}
+ #sw{grid-template-rows:repeat(2,54px);grid-auto-columns:54px;height:124px;gap:7px;padding:4px 14px 6px;font-size:37px}#sw button{font-size:37px}
+ #grid{grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px}#grid button{font-size:17px}#tabs button{font-size:20px;min-height:54px}
+}
+@media(min-width:744px) and (min-height:640px) and (min-aspect-ratio:1/1){
+ #tools{width:384px}#pens button{flex:0 0 82px}#sw{grid-template-rows:none;grid-template-columns:repeat(6,52px);grid-auto-rows:52px;height:auto}
+}
+</style>
+<main id="draw" hidden>
+  <div id="bar">
+    <button id="back" aria-label="그림 고르기로 돌아가기"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4L7 13L16 22"/></svg></button>
+    <button id="mode">따라 그리기</button>
+    <div id="name"></div>
+    <button id="clear" aria-label="모두 지우기"><svg width="24" height="26" viewBox="0 0 24 26" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6H22M8 6V2H16V6M5 6L6 24H18L19 6M10 11V19M14 11V19"/></svg></button>
+    <button id="undo" aria-label="되돌리기"><svg width="26" height="26" viewBox="0 0 26 26" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4L3 10L9 16M4 10H16Q23 10 23 16Q23 22 16 22H11"/></svg></button>
+    <button id="done">완성</button>
+  </div>
+  <div id="body">
+    <div id="stage"><div id="paper"><canvas id="cP" width="1000" height="1000"></canvas><canvas id="cL" width="1000" height="1000"></canvas><canvas id="cT" width="1000" height="1000"></canvas></div></div>
+    <div id="tools">
+      <div class="row" id="pens" role="group" aria-label="펜 고르기"></div>
+      <div class="row" id="opt"><div id="sizes" role="group" aria-label="굵기"></div><button class="chip" id="inside">칸 안에만 칠하기</button><div id="trace" hidden><span id="stepn"></span><button id="next">다음</button></div></div>
+      <div class="row" id="kinds" role="group" aria-label="색 종류"></div>
+      <div id="sw" role="group" aria-label="색 고르기"></div>
+    </div>
+  </div>
+</main>
+
+<style>
+.pop{position:fixed;inset:0;background:#2b2342cc;display:grid;place-items:center;z-index:9;padding:16px;overflow:hidden}
+.pop>div{background:#fff;color:#2b2342;border-radius:26px;padding:18px;text-align:center;max-width:min(440px,100%);max-height:100%;overflow:auto;position:relative}
+.pop h2{font-weight:400;font-size:32px;line-height:1.1;margin:0 0 10px}
+.pop img{width:min(100%,56vh);border-radius:14px;border:3px solid var(--sun);user-select:auto;-webkit-user-select:auto;-webkit-touch-callout:default}
+.pop p{margin:6px 0 12px;font-size:15px}
+.pop .btns{display:flex;gap:8px;flex-wrap:wrap}
+.pop .btns button{flex:1 1 120px;min-height:52px;border-radius:17px;background:var(--soft);font-size:18px;padding:0 10px}
+.pop .btns .go{background:var(--red);color:#fff}
+#conf{position:absolute;inset:0;pointer-events:none;width:100%;height:100%}
+</style>
+<div class="pop" id="result" hidden><div><h2>참 잘했어요!</h2><img id="rimg" alt="완성한 그림"><p id="rhint">그림을 길게 누르면 사진으로 저장할 수 있어요.</p><div class="btns"><button id="more">더 그리기</button><button id="save">사진 저장</button><button id="other" class="go">다른 그림</button></div></div><canvas id="conf" aria-hidden="true"></canvas></div>
+<div class="pop" id="ask" hidden><div><h2>모두 지울까요?</h2><p>처음부터 다시 그려요. 되돌리기를 누르면 돌아와요.</p><div class="btns"><button id="no">아니요</button><button id="yes" class="go">지우기</button></div></div></div>
+
+<script>
+{
+/* ===== 1. 도안 그리기 도우미 (200×200 좌표) ===== */
+const f=d=>({k:'f',d}),l=d=>({k:'l',d}),D=(x,y,r=5)=>({k:'d',d:ell(x,y,r,r)});
+const ell=(x,y,a,b,t=0)=>{const c=Math.cos(t*Math.PI/180)*a,s=Math.sin(t*Math.PI/180)*a;
+  return `M${x-c} ${y-s}A${a} ${b} ${t} 1 1 ${x+c} ${y+s}A${a} ${b} ${t} 1 1 ${x-c} ${y-s}Z`};
+const E=(x,y,a,b=a,t=0)=>f(ell(x,y,a,b,t));
+const R=(x,y,w,h,r=0)=>f(`M${x+r} ${y}H${x+w-r}Q${x+w} ${y} ${x+w} ${y+r}V${y+h-r}Q${x+w} ${y+h} ${x+w-r} ${y+h}H${x+r}Q${x} ${y+h} ${x} ${y+h-r}V${y+r}Q${x} ${y} ${x+r} ${y}Z`);
+const pol=(x,y,r,a)=>[x+r*Math.cos(a),y+r*Math.sin(a)];
+const G=(...p)=>f('M'+p.map(q=>q.join(' ')).join('L')+'Z');
+const star=(x,y,r,n=5,q=.5)=>G(...Array.from({length:n*2},(_,i)=>pol(x,y,i%2?r*q:r,i*Math.PI/n-Math.PI/2)));
+const heart=(x,y,s)=>f(`M${x} ${y+s}C${x-s*1.7} ${y-s*.1} ${x-s*.9} ${y-s*1.3} ${x} ${y-s*.45}C${x+s*.9} ${y-s*1.3} ${x+s*1.7} ${y-s*.1} ${x} ${y+s}Z`);
+const puff=(x,y,a,b,n,o=0)=>{let d='',p;for(let i=0;i<=n;i++){const t=o+i*2*Math.PI/n,X=x+a*Math.cos(t),Y=y+b*Math.sin(t);
+  if(i){const r=Math.hypot(X-p[0],Y-p[1])*.56;d+=`A${r} ${r} 0 0 1 ${X} ${Y}`}else d=`M${X} ${Y}`;p=[X,Y]}return f(d+'Z')};
+const petals=(x,y,r,a,b,n,o=0)=>Array.from({length:n},(_,i)=>{const t=o+i*360/n,[X,Y]=pol(x,y,r,t*Math.PI/180);return E(X,Y,a,b,t)});
+const mul=(A,B)=>[A[0]*B[0]+A[2]*B[1],A[1]*B[0]+A[3]*B[1],A[0]*B[2]+A[2]*B[3],A[1]*B[2]+A[3]*B[3],A[0]*B[4]+A[2]*B[5]+A[4],A[1]*B[4]+A[3]*B[5]+A[5]];
+const MM=(e,m)=>[e].flat(9).map(o=>({...o,m:mul(m,o.m||[1,0,0,1,0,0])}));
+const mir=(...e)=>[e,MM(e,[-1,0,0,1,200,0])];                       /* 좌우 대칭 */
+const T=(e,x,y,s=1,fl=0,rot=0)=>{const c=Math.cos(rot*Math.PI/180)*s,q=Math.sin(rot*Math.PI/180)*s,k=fl?-1:1;
+  return MM(e,mul([c,q,-q,c,x,y],[k,0,0,1,k>0?-100:100,-100]))};     /* 옮기기·크기 */
+/* 반짝이는 눈 */
+const HL=(x,y,r)=>({k:'h',d:ell(x,y,r,r)});
+const Y=(x,y,r)=>[{k:'d',d:ell(x,y,r*.92,r*1.12)},HL(x-r*.28,y-r*.4,r*.4),HL(x+r*.3,y+r*.42,r*.2)];
+const eyes=(x,y,dx,r=5)=>r<3.2?[D(x-dx,y,r),D(x+dx,y,r)]:[Y(x-dx,y,r),Y(x+dx,y,r)];
+const smile=(x,y,w=10)=>l(`M${x-w} ${y}Q${x} ${y+w*1.1} ${x+w} ${y}`);
+const cute=(x,y,s=1)=>[Y(x-17*s,y,5.6*s),Y(x+17*s,y,5.6*s),l(`M${x-5*s} ${y+5*s}Q${x} ${y+12*s} ${x+5*s} ${y+5*s}`),E(x-27*s,y+9*s,5.5*s,3.4*s),E(x+27*s,y+9*s,5.5*s,3.4*s)];
+const pt=(e,o)=>e.flat(9).map((q,i)=>o[i]?{...q,p:o[i]}:q);          /* 무늬 넣기 */
+const wheel=(x,y,r)=>[E(x,y,r),E(x,y,r*.45)];
+const cloud=(x,y,s=1)=>f(`M${x-38*s} ${y+16*s}A${17*s} ${17*s} 0 0 1 ${x-28*s} ${y-14*s}A${24*s} ${24*s} 0 0 1 ${x+14*s} ${y-20*s}A${19*s} ${19*s} 0 0 1 ${x+38*s} ${y+16*s}Z`);
+const flower=(x,y,r,n=6)=>[petals(x,y,r*.6,r*.42,r*.38,n),E(x,y,r*.32)];
+
+/* ===== 2. 동물 친구들 ===== */
+const HEAD='M100 56C143 56 169 84 169 117C169 149 140 163 100 163C60 163 31 149 31 117C31 84 57 56 100 56Z';
+const EAR={
+ round:()=>mir(E(52,66,22),E(52,68,11)), small:()=>mir(E(56,66,15),E(56,68,7)),
+ point:()=>mir(f('M40 98C32 66 34 40 46 36C60 34 80 50 88 62Z'),f('M50 76C46 58 48 50 53 50C60 50 68 58 72 64Z')),
+ long:()=>[f('M64 68C46 34 48 -8 66 -10C86 -10 92 30 88 62Z'),f('M70 54C60 30 60 6 68 4C78 4 80 32 79 52Z'),f('M112 62C110 26 122 -2 140 2C156 6 152 24 170 38C182 50 164 64 150 54C144 50 140 50 138 56L134 68Z'),l('M140 50C138 36 142 24 150 22')],
+ side:()=>mir(E(26,92,25,13,24),E(29,93,13,6,24)),
+ big:()=>mir(f('M58 78C36 42 -6 56 -4 100C-2 140 30 156 48 138Z'),f('M46 86C30 66 10 76 12 100C14 124 30 132 40 124Z')),
+ koala:()=>mir(puff(36,72,30,30,9),E(38,75,15)),
+ flop:()=>[], pig:()=>mir(f('M40 92C20 60 26 38 46 40C66 42 82 52 90 62Z'),f('M46 78C40 62 42 52 50 54C58 56 64 60 68 66Z')),
+ tuft:()=>mir(f('M46 88C26 60 30 26 44 28C60 34 72 48 78 62Z')),
+ red:()=>mir(f('M42 94C22 70 28 38 48 36C68 38 82 50 88 62Z'),f('M44 82C36 68 42 50 52 52C64 56 70 62 74 68L60 74L58 84Z')), none:()=>[]};
+const AN={
+ 곰:{e:'round',n:'muz',x:'lock'},토끼:{e:'long',n:'t'},고양이:{e:'point',n:'t',w:1,x:'fore'},강아지:{e:'flop',n:'muz',x:'flop'},
+ 돼지:{e:'pig',n:'pig',x:'lock'},판다:{e:'round',n:'t',x:'patch'},코알라:{e:'koala',n:'big'},사자:{e:'small',n:'muz',b:'mane'},
+ 호랑이:{e:'round',n:'muz',x:'stripe'},원숭이:{e:'side',n:'t',x:'mask'},여우:{e:'point',n:'t',x:'fox'},햄스터:{e:'small',n:'t',x:'ham'},
+ 젖소:{e:'side',n:'pig',b:'horn',x:'spot'},양:{e:'side',n:'t',x:'wool'},코끼리:{e:'big',n:'trunk',x:'lock'},기린:{e:'side',n:'pig',b:'gir',x:'spot'},
+ 사슴:{e:'side',n:'t',b:'antler',x:'dots'},개구리:{e:'none',n:'frog'},유니콘:{e:'point',n:'horse',b:'uni',x:'hair'},
+ 다람쥐:{e:'tuft',n:'t',x:'fore'},너구리:{e:'round',n:'t',x:'fox2'},레서판다:{e:'red',n:'muz',x:'fox2'},수달:{e:'small',n:'muz',w:1},
+ 카피바라:{e:'small',n:'capy',eye:'s'},우파루파:{e:'none',n:'wide',b:'axo'},고슴도치:{e:'small',n:'t',b:'spine'},알파카:{e:'tuft',n:'t',b:'fluff',x:'wool'},
+ 공룡:{e:'none',n:'dino',b:'spike'},트리케라:{e:'none',n:'dino',b:'frill'},아기용:{e:'none',n:'dino',b:'drag'}};
+const look=(t,y=118,dx=33)=>t=='s'?mir(l(`M${100-dx-10} ${y}Q${100-dx} ${y+9} ${100-dx+10} ${y}`)):t=='h'?mir(l(`M${100-dx-10} ${y+4}Q${100-dx} ${y-9} ${100-dx+10} ${y+4}`)):
+ t=='w'?[Y(100-dx,y,8.5),l(`M${100+dx-10} ${y+4}Q${100+dx} ${y-9} ${100+dx+10} ${y+4}`)]:[Y(100-dx,y,8.5),Y(100+dx,y,8.5),t=='l'?mir(l(`M${100-dx-8} ${y-6}l-7 -5M${100-dx-10} ${y}l-7 -1`)):[]];
+const blush=(y=136,dx=50)=>mir(E(100-dx,y,9,5.5));
+const face=(k,o={})=>{const a0=AN[k],q=o.hood?{...a0,e:'none',b:0,x:/patch|mask|fox|ham/.test(a0.x)?a0.x:0}:a0,a=[];
+ if(o.hood)a.push(HOOD[o.hood]());
+ if(q.b=='mane')a.push(puff(100,110,88,80,13));
+ if(q.b=='spine')a.push(star(100,102,96,17,.78));
+ if(q.b=='fluff')a.push(puff(100,104,76,66,12));
+ if(q.b=='axo')a.push(mir(f('M44 84C26 70 4 62 -4 72C-4 86 20 96 38 100Z'),f('M36 104C14 98 -10 102 -10 114C-4 126 20 122 36 120Z'),f('M40 128C22 130 2 142 6 152C18 160 38 148 50 142Z')));
+ if(q.b=='spike')a.push(f('M66 66C60 40 66 30 74 32C84 36 88 50 90 62Z'),f('M112 62C112 46 122 32 132 32C140 34 140 52 134 68Z'),f('M84 62C82 30 94 14 102 14C112 16 118 36 116 62Z'));
+ if(q.b=='frill')a.push(puff(100,92,88,64,11));
+ if(q.b=='drag')a.push(mir(f('M54 78C34 62 36 32 48 26C54 44 66 52 80 60Z'),f('M34 104C14 92 0 100 -4 110C6 112 8 122 10 130C22 124 34 126 40 128Z')));
+ if(q.b=='horn')a.push(mir(f('M58 74C36 62 42 34 54 32C56 48 68 54 84 60Z')));
+ if(q.b=='gir')a.push(mir(f('M72 66L68 38H79L86 62Z'),E(73,32,11)));
+ if(q.b=='antler')a.push(mir(f('M74 64C70 44 62 36 44 34C36 32 38 24 46 24C52 24 56 26 60 28C58 20 58 12 64 10C72 10 70 24 74 32C82 42 86 52 88 62Z')));
+ if(q.b=='uni')a.push(mir(f('M34 86C10 96 12 126 26 134C10 150 22 172 44 160Z')),f('M84 60C86 34 94 0 101 -4C108 0 114 34 116 60Z'),l('M89 40Q102 46 112 38M92 20Q102 26 108 18'));
+ a.push(EAR[q.e](),f(HEAD));
+ if(q.x=='lock')a.push(l('M92 57Q90 44 100 40M100 57Q100 48 110 46'));
+ if(q.x=='stripe')a.push(mir(f('M34 100Q50 100 56 106Q46 110 32 112Z'),f('M33 132Q48 128 54 132Q48 140 38 144Z')),f('M94 57H106L100 80Z'),f('M76 60L86 58L85 74Z'),f('M124 60L114 58L115 74Z'));
+ if(q.x=='spot')a.push(f('M46 86C54 66 82 58 90 70C96 90 80 106 62 104C48 104 42 98 46 86Z'));
+ if(q.x=='dots')a.push(E(86,76,5,4),E(100,70,5,4),E(114,76,5,4));
+ if(q.x=='patch')a.push(mir(E(66,118,19,23,28)));
+ if(q.x=='mask')a.push(f('M100 88C84 70 50 78 48 110C46 132 58 154 100 154C142 154 154 132 152 110C150 78 116 70 100 88Z'));
+ if(q.x=='fox')a.push(f('M32 124C60 112 86 120 100 132C114 120 140 112 168 124C166 150 136 163 100 163C64 163 34 150 32 124Z'));
+ if(q.x=='fox2')a.push(mir(f('M34 122C40 100 74 96 88 112C88 130 62 144 40 140Z')),mir(f('M62 90Q72 80 84 88Q74 96 62 90Z')));
+ if(q.x=='ham')a.push(f('M100 78C86 96 54 100 38 128C44 152 70 163 100 163C130 163 156 152 162 128C146 100 114 96 100 78Z'));
+ if(q.x=='wool')a.push(puff(100,64,46,20,9));
+ if(q.x=='fore')a.push(l('M100 57V74M87 59L90 72M113 59L110 72'));
+ if(q.x=='hair')a.push(f('M104 50C66 44 52 74 52 96C66 98 74 88 76 80C82 92 94 90 98 80C106 88 120 84 124 74C120 60 114 52 104 50Z'));
+ if(q.x=='flop')a.push(f('M60 62C18 50 2 104 18 132C36 146 54 126 58 100Z'),f('M140 62C182 50 198 104 182 132C164 146 146 126 142 100Z'),E(134,118,20,22));
+ const L0=o.eye||q.eye||'g';
+ if(q.n=='frog')return[o.hood?a:[],mir(E(58,62,25)),f(HEAD),mir(E(58,62,16)),L0=='g'||L0=='l'?[Y(58,63,11),Y(142,63,11)]:L0=='w'?[Y(58,63,11),l('M132 67Q142 53 152 67')]:mir(l(L0=='s'?'M48 61Q58 71 68 61':'M48 67Q58 53 68 67')),l('M76 122Q88 134 100 124Q112 134 124 122'),blush(118,54),E(94,104,1.6),E(106,104,1.6)];
+ a.push(look(L0,q.n=='dino'?104:118),blush());
+ const n=q.n;
+ if(n=='muz')a.push(E(100,136,23,16),{k:'d',d:ell(100,129,7.5,5)},l('M100 133V137M91 137Q95 143 100 137Q105 143 109 137'));
+ if(n=='t')a.push({k:'d',d:'M94 124Q100 121 106 124Q105 130 100 131Q95 130 94 124Z'},l('M91 134Q95 141 100 134Q105 141 109 134'));
+ if(n=='pig')a.push(E(100,132,19,13),D(93,132,3.2),D(107,132,3.2),l('M94 151Q100 156 106 151'));
+ if(n=='horse')a.push(E(100,142,32,18),D(88,139,2.8),D(112,139,2.8),l('M93 149Q100 155 107 149'));
+ if(n=='capy')a.push(f('M100 104C124 104 130 124 130 138C130 152 118 158 100 158C82 158 70 152 70 138C70 124 76 104 100 104Z'),D(90,118,3.4),D(110,118,3.4),l('M100 124V140M88 141Q94 149 100 141Q106 149 112 141'),o.hood?[]:[E(100,42,17,15),l('M96 32Q100 36 104 32M92 42h.1M106 46h.1')]);
+ if(n=='wide')a.push(l('M78 132Q100 150 122 132'),E(100,64,5,4),E(84,70,4,3));
+ if(n=='big')a.push({k:'f',d:'M100 104C112 104 114 120 113 130C112 140 88 140 87 130C86 120 88 104 100 104Z'},l('M94 148Q100 154 106 148'));
+ if(n=='dino')a.push(f('M52 134C52 118 76 114 100 114C124 114 148 118 148 134C148 152 126 158 100 158C74 158 52 152 52 134Z'),D(88,126,3),D(112,126,3),l('M80 140Q100 154 120 140'),f('M86 144L92 146L88 152Z'),q.b=='frill'?[f('M90 116L100 92L110 116Z'),mir(f('M60 88C48 70 50 48 54 44C64 56 74 70 80 82Z'))]:[]);
+ if(n=='trunk')a.push(f('M84 122C82 150 78 168 96 176C114 182 128 172 124 160C118 156 112 164 110 156C110 146 114 134 116 122C108 114 92 114 84 122Z'),l('M84 136Q96 140 108 136M83 150Q94 154 106 150'));
+ if(q.w)a.push(mir(l('M44 126L20 120M44 134L20 138')));
+ return a};
+/* 동물 옷 후드 */
+const H2='M100 14C152 20 190 70 186 120C182 162 142 178 100 178C58 178 18 162 14 120C10 70 48 20 100 14Z';
+const seeds=(...p)=>p.map(q=>E(q[0],q[1],3.6,5.4,q[2]||0));
+const HOOD={
+ 딸기:()=>[f(H2),seeds([56,54,20],[80,42],[120,42],[144,54,-20],[30,90,20],[170,90,-20],[24,126],[176,126]),f('M100 34C92 26 70 40 62 30C70 20 82 14 92 14C90 4 94 -6 104 -8C108 -2 106 8 108 14C120 14 132 20 138 30C130 40 108 26 100 34Z')],
+ 공룡:()=>[[[28,60,-50],[56,24,-24],[100,8,0],[144,24,24],[172,60,50]].map(q=>T(f('M74 124C80 92 92 74 100 74C108 74 120 92 126 124Z'),q[0],q[1],.8,0,q[2])),f(H2),mir(E(62,42,5)),E(100,34,6)],
+ 꿀벌:()=>[mir(l('M80 24Q74 -4 58 -8'),E(54,-10,9)),f(H2),l('M44 48Q100 14 156 48M26 80Q34 68 46 62M174 80Q166 68 154 62')],
+ 개구리:()=>[mir(E(58,34,27),Y(58,32,11)),f(H2),l('M84 40Q100 50 116 40')],
+ 상어:()=>[f('M76 28C84 0 104 -16 124 -14C114 0 116 16 126 30Z'),f(H2),mir(E(58,46,5)),f('M38 78L48 92L58 70L70 84L80 60L92 74L100 56L108 74L120 60L130 84L142 70L152 92L162 78C150 50 126 38 100 38C74 38 50 50 38 78Z')],
+ 토끼:()=>[mir(f('M60 44C36 8 34 -34 54 -36C76 -36 88 0 92 30Z'),f('M66 26C54 0 52 -20 58 -22C68 -20 76 4 78 24Z')),f(H2),heart(100,36,8)],
+ 꽃:()=>petals(100,104,82,32,27,9,-90),
+ 버섯:()=>[f('M4 92C4 26 46 -6 100 -6C154 -6 196 26 196 92C180 108 20 108 4 92Z'),E(100,22,20,15),E(46,46,15,13),E(154,46,15,13),E(20,82,7,9),E(180,82,7,9)],
+ 병아리:()=>[l('M96 14Q88 -4 98 -12M104 14Q106 -6 120 -8'),f(H2),f('M86 32Q100 22 114 32Q108 48 100 50Q92 48 86 32Z'),Y(66,42,5),Y(134,42,5)],
+ 호박:()=>[f('M92 16C90 0 98 -12 114 -14C112 -4 112 6 112 16Z'),f(H2),l('M100 14V54M64 26Q52 40 48 66M136 26Q148 40 152 66'),f('M112 8C124 -10 148 -8 152 6C140 16 122 16 112 8Z')],
+ 유니콘:()=>[mir(f('M46 48C36 20 44 0 54 2C68 8 82 22 86 30Z')),f(H2),f('M88 32C90 6 96 -24 101 -28C107 -22 112 6 114 32Z'),l('M92 14Q102 20 110 12M94 -4Q102 0 107 -6'),mir(l('M40 60Q52 54 58 42'))],
+ 눈토끼:()=>[puff(100,96,90,84,14)]};
+const TAIL={토끼:()=>puff(144,160,13,13,7),고양이:()=>f('M130 172C168 176 172 142 164 118C160 106 146 110 150 122C156 146 146 154 130 154Z'),여우:()=>[f('M128 176C176 184 192 144 172 104C152 112 134 134 130 152Z'),f('M172 104C158 110 150 118 146 124Q158 130 164 126Q172 134 180 130Q182 116 172 104Z')],
+ 다람쥐:()=>[f('M126 178C188 184 200 130 176 100C156 80 134 96 146 114C156 130 146 146 130 150Z'),l('M164 112Q178 132 164 158')],사자:()=>[l('M132 168Q164 170 164 140'),E(164,130,10,14)],원숭이:()=>l('M132 170Q178 172 170 140Q158 122 150 138Q150 148 160 146'),
+ 강아지:()=>f('M130 164C160 158 166 136 158 124C146 126 140 140 130 146Z'),우파루파:()=>f('M128 176C160 184 188 160 184 126C166 126 150 140 130 148Z'),공룡:()=>f('M126 178C160 182 184 164 190 134C176 142 156 142 132 140Z')};
+TAIL.호랑이=TAIL.고양이;TAIL.너구리=TAIL.레서판다=()=>[f('M128 176C172 184 196 146 180 108C160 104 140 128 130 148Z'),l('M150 124Q166 126 184 136M138 142Q156 148 172 162')];TAIL.수달=TAIL.우파루파;TAIL.트리케라=TAIL.아기용=TAIL.공룡;
+const HATPOS={왕관:[108,34,.5,8],리본:[142,46,.5,18],꽃관:[100,48,.8,0]};
+const wear=h=>{const p=HATPOS[h]||[116,38,.62,13];return T(HAT[h](),...p.slice(0,3),0,p[3])};
+/* 온몸: 큰 머리 + 통통한 몸 */
+const hd=(k,o={},x=100,y=68,s=.78)=>[T(face(k,o),x,y,s),o.hat?T(wear(o.hat),x,y+32*s/.78,s/.78):[]];
+const bd=(k,o={})=>[o.wing?mir(f('M74 128C40 92 6 104 10 128C2 140 18 154 28 150C36 166 62 160 78 146Z')):[],o.hood?[]:(TAIL[k]||(()=>[]))(),mir(E(80,181,16,10)),
+ /^(양|알파카)$/.test(k)?puff(100,146,40,38,11):f('M74 104C56 128 52 156 62 172C74 186 126 186 138 172C148 156 144 128 126 104Z'),o.hood=='꿀벌'?l('M58 138Q100 152 142 138M56 158Q100 172 144 158'):o.scarf||o.i?[]:f('M100 126C120 126 128 144 126 160C124 176 76 176 74 160C72 144 80 126 100 126Z'),
+ o.i?T(HOLD[o.i](),100,146,o.is||.32):[],
+ o.i?mir(f('M66 124C56 134 64 154 80 154C92 152 88 140 80 138Z')):o.up?[f('M70 124C52 122 34 110 36 98C40 88 52 94 56 102C64 108 74 110 80 112Z'),E(135,142,10,17,-28)]:mir(E(65,142,10,17,28)),
+ hd(k,o),o.up?[T(HOLD[o.up](),24,o.up=='우산'?62:76,o.up=='우산'?.56:.42),E(42,97,9,8)]:[],o.scarf?[f('M64 108Q100 126 136 108L138 120Q100 140 62 120Z'),f('M114 126L132 122L138 156L118 158Z')]:[]];
+/* 그릇에 쏙 */
+const paws=(x,y,d=26)=>[E(x-d,y,10,8),E(x+d,y,10,8)];
+const POT={
+ 찻잔:[()=>[f('M150 122C192 112 196 166 146 164L148 152C172 152 172 130 150 136Z'),E(100,184,84,11)],()=>[f('M36 112C60 122 140 122 164 112C164 158 144 182 100 182C56 182 36 158 36 112Z'),heart(100,152,13),l('M44 130Q100 146 156 130')]],
+ 달걀:[()=>[],()=>[f('M34 122L50 110L64 126L80 110L100 128L120 110L136 126L150 110L166 122C170 164 142 190 100 190C58 190 30 164 34 122Z'),E(66,150,9,8),E(104,162,11,10),E(138,146,8,8)]],
+ 화분:[()=>[],()=>[f('M46 132H154L144 182C143 188 57 188 56 182Z'),R(38,114,124,20,8),T(cute(100,100),100,156,.7),mir(l('M50 114Q30 100 34 84'),f('M34 88C16 84 12 66 20 60C34 62 42 76 34 88Z'))]],
+ 선물상자:[()=>[],()=>[R(36,114,128,74,8),R(90,114,20,74),R(28,106,144,18,6),T(HAT.리본(),100,126,.7)]],
+ 컵케이크:[()=>[],()=>[f('M30 132C22 112 46 104 56 112C64 100 86 104 90 114C100 104 118 104 122 114C132 102 154 104 156 114C172 112 178 126 170 134Z'),f('M40 134H160L146 186H54Z'),l('M66 134L74 186M92 134L94 186M116 134L112 186M140 134L130 186')]],
+ 도넛튜브:[()=>[],()=>[f('M12 148C12 120 50 112 100 112C150 112 188 120 188 148C188 176 150 186 100 186C50 186 12 176 12 148Z'),f('M22 142C26 122 60 118 100 118C140 118 174 122 178 142C170 156 158 142 148 150C136 162 124 146 112 154C100 164 88 148 74 154C62 162 50 144 40 150C30 154 24 150 22 142Z'),l('M46 132L56 136M80 126L86 134M118 128L128 126M150 136L158 132M100 140L104 146')]],
+ 양말:[()=>[],()=>[f('M52 124H136V146C168 150 186 160 182 176C180 190 150 192 120 190C80 192 52 180 52 158Z'),R(42,108,104,22,9),f('M150 150Q186 156 182 176Q178 192 150 191Q136 170 150 150Z'),star(88,156,14)]],
+ 욕조:[()=>[l('M168 118V88Q168 76 156 78'),f('M144 78L166 74L162 90Z')],()=>[mir(E(50,182,12,9)),f('M22 124H178C178 164 160 182 128 182H72C40 182 22 164 22 124Z'),puff(100,116,82,14,15),E(26,92,8),E(178,60,7),E(12,72,5),E(152,146,8),E(60,150,6)]],
+ 바구니:[()=>f('M28 122C28 40 172 40 172 122H158C158 58 42 58 42 122Z'),()=>[f('M30 126H170L154 180Q152 188 142 188H58Q48 188 46 180Z'),R(22,114,156,18,9),l('M38 150H162M42 168H156M68 132L74 188M100 132V188M132 132L126 188')]],
+ 수박:[()=>[],()=>[f('M12 118H188C186 164 146 190 100 190C54 190 14 164 12 118Z'),f('M24 118H176C172 156 140 178 100 178C60 178 28 156 24 118Z'),seeds([56,140],[82,154],[118,154],[144,140],[100,136])]],
+ 종이배:[()=>f('M52 130L100 60L148 130Z'),()=>[f('M10 124L62 132H138L190 124L156 176H44Z'),l('M62 132L44 176M138 132L156 176'),l('M4 184Q20 174 36 184T68 184T100 184T132 184T164 184T196 184')]],
+ 구름:[()=>[],()=>[f('M30 184C4 184 4 152 30 152C28 128 62 120 74 136C84 116 118 116 126 134C142 120 170 130 168 152C196 154 194 184 168 184Z')]],
+ 스노볼:[()=>[E(100,88,86),snow(36,62,8),snow(164,66,8),snow(28,108,6),snow(172,112,6)],()=>[f('M22 128Q60 112 100 124T178 128C166 154 138 172 100 173C62 172 34 154 22 128Z'),f('M44 166H156L168 194H32Z'),star(100,181,9)]],
+ 로켓:[()=>[mir(f('M46 140C22 150 14 174 18 190C34 186 46 180 54 176Z'))],()=>[f('M44 112H156C162 148 150 172 136 184H64C50 172 38 148 44 112Z'),R(36,106,128,16,8),E(100,150,15),f('M78 186Q82 200 88 194Q100 214 112 194Q118 200 122 186Z')]]};
+const inn=(c,k,o={})=>[POT[c][0](),c=='스노볼'?T(bd(k,o),100,96,.6):[f('M66 100H134V130H66Z'),hd(k,o,100,62,.74)],POT[c][1](),c=='스노볼'?[]:paws(100,c=='양말'?112:118,c=='양말'?22:34)];
+/* 쿨쿨 낮잠 */
+const loaf=(k,o={})=>[f('M66 172C54 118 98 92 138 98C178 104 192 138 184 172Z'),k=='토끼'?puff(184,152,13,13,7):f('M176 172C200 170 200 138 182 136C176 144 184 152 172 156Z'),o.bk?[f('M106 174C96 128 122 98 142 98C178 104 194 138 186 174Z'),star(142,136,10),star(164,158,7),star(128,160,7)]:l('M150 172Q138 160 122 168'),E(116,172,16,9),hd(k,{eye:'s',...o},72,124,.62),E(56,172,14,8),l('M128 60H144L128 78H144M154 34H176L154 58H176')];
+/* ===== 3. 공주와 친구들 ===== */
+const HAT={왕관:()=>[f('M62 98C58 80 54 64 56 54C66 58 74 66 80 74C84 60 92 44 100 38C108 44 116 60 120 74C126 66 134 58 144 54C146 64 142 80 138 98Z'),heart(100,82,8),E(56,50,6),E(144,50,6),E(100,33,7)],
+ 마녀:()=>[f('M64 90C76 66 88 34 128 10C122 30 126 38 144 42C132 48 132 70 138 90Z'),E(100,94,64,13),f('M66 84Q100 98 137 84L139 94Q100 108 62 94Z'),star(100,92,8)],
+ 요리사:()=>[puff(100,54,44,26,7),R(68,70,64,28,6)],
+ 소방:()=>[f('M56 92C54 52 72 38 100 38C128 38 146 52 144 92Z'),f('M34 94C50 84 150 84 166 94C160 108 40 108 34 94Z'),f('M84 52Q100 44 116 52Q118 74 100 84Q82 74 84 52Z'),star(100,64,9)],
+ 경찰:()=>[f('M46 62C56 34 144 34 154 62C150 72 140 80 136 84H64C60 80 50 72 46 62Z'),f('M60 84H140Q146 98 128 104Q100 96 72 104Q54 98 60 84Z'),star(100,62,11)],
+ 산타:()=>[f('M62 88C62 48 92 26 124 32C150 38 166 58 160 82C150 74 142 64 134 66C136 74 136 82 136 88Z'),puff(100,92,46,12,9),puff(162,88,13,13,7)],
+ 해적:()=>[f('M36 92C36 62 60 36 100 36C140 36 164 62 164 92C130 72 70 72 36 92Z'),heart(100,58,10),l('M54 78Q100 58 146 78')],
+ 파티:()=>[f('M100 26L136 96Q100 108 64 96Z'),puff(100,24,12,12,7),E(92,62,5),E(110,78,6),E(84,86,5)],
+ 밀짚:()=>[E(100,90,68,15),f('M66 88C64 52 80 42 100 42C120 42 136 52 134 88Q100 98 66 88Z'),f('M66 76Q100 88 134 76L134 88Q100 98 66 88Z'),flower(128,84,12,5)],
+ 리본:()=>[f('M96 80C76 50 48 50 46 64C44 78 44 88 48 98C56 110 80 104 96 82Z'),f('M104 80C124 50 152 50 154 64C156 78 156 88 152 98C144 110 120 104 104 82Z'),l('M60 74Q74 74 86 80M140 74Q126 74 114 80'),E(100,81,12,11)],
+ 꽃관:()=>[mir(E(48,86,12,6,-30)),flower(66,82,17,5),flower(134,82,17,5),flower(100,72,22,6)],
+ 딸기:()=>[f('M100 22C140 22 158 60 152 90Q100 108 48 90C42 60 60 22 100 22Z'),seeds([72,56],[100,64],[128,56],[62,80],[138,80],[100,88]),f('M100 38C92 32 78 42 70 34C80 24 92 24 96 24C94 16 98 8 106 8C106 14 104 20 104 24C112 24 122 26 130 34C122 42 108 32 100 38Z')],
+ 버섯:()=>[f('M32 88C32 40 62 18 100 18C138 18 168 40 168 88Q100 110 32 88Z'),E(100,42,14,11),E(62,64,11,10),E(138,64,11,10),E(100,82,9,7)],
+ 별:()=>[star(100,64,34),mir(star(56,82,14))],
+ 귀:()=>[mir(f('M70 88C48 50 50 14 64 12C82 14 90 54 90 84Z'),f('M72 72C62 48 62 28 68 28C76 30 80 56 80 72Z')),E(100,92,40,7)],
+ 조개:()=>[f('M100 92C70 90 58 66 64 52C72 34 128 34 136 52C142 66 130 90 100 92Z'),l('M100 92L76 44M100 92V38M100 92L124 44'),mir(E(52,86,8))],
+ 달:()=>[f('M112 22A40 40 0 1 0 146 82A32 32 0 0 1 112 22Z'),star(134,48,12)]};
+const ITEM={봉:()=>[R(96,70,8,96,4),T(HAT.리본(),100,86,.4),star(100,44,34),star(100,44,16)],꽃:()=>[l('M100 60V160'),f('M100 130Q124 108 134 124Q124 142 100 136Z'),flower(100,50,34)],
+ 풍선:()=>[l('M100 86Q90 122 100 160'),heart(100,48,42)],눈꽃:()=>[R(96,70,8,96,4),snow(100,44,38)],국자:()=>[R(96,50,8,110,4),E(100,40,24,19)],
+ 책:()=>[R(56,60,88,80,8),l('M72 60V140'),star(112,100,18)],우산:()=>[l('M100 40V150Q100 166 86 160'),f('M22 84C28 32 62 14 100 14C138 14 172 32 178 84C164 72 148 72 139 84C128 72 112 72 100 84C88 72 72 72 61 84C52 72 36 72 22 84Z')],
+ 막대사탕:()=>[R(96,86,8,80,4),E(100,48,40),l('M100 48Q110 40 112 52Q108 66 94 62Q80 52 88 36Q104 22 122 36Q134 58 118 74')],등불:()=>[l('M100 10V34'),f('M72 40H128L140 60V120L128 140H72L60 120V60Z'),star(100,92,24)]};
+const HOLD={꿀:()=>[f('M54 60H146C170 90 170 140 146 164H54C30 140 30 90 54 60Z'),R(44,40,112,26,12),f('M60 66H140C140 96 128 92 124 84C118 108 104 106 100 84C92 100 80 98 78 84C70 92 60 88 60 66Z'),heart(100,132,15)],
+ 하트:()=>heart(100,100,70),별:()=>star(100,100,80),당근:()=>A.당근(),딸기:()=>A.딸기(),도넛:()=>A.도넛(),수박:()=>A.수박(),복숭아:()=>A.복숭아(),생선:()=>A.붕어빵(),선물:()=>A.선물(),책:()=>ITEM.책(),아이스:()=>A.아이스크림(),컵:()=>[f('M50 50H150L140 170Q100 184 60 170Z'),R(40,34,120,22,10),l('M112 34L126 -6'),E(80,140,9),E(104,150,9),E(122,132,9),cute(100,92)],
+ 도토리:()=>[f('M48 90C48 150 76 178 100 186C124 178 152 150 152 90Z'),f('M34 92C30 50 62 34 100 34C138 34 170 50 166 92Q100 112 34 92Z'),R(94,14,12,24,5),l('M52 72Q100 88 148 72M70 48Q100 60 130 48')],
+ 해바라기:()=>[petals(100,100,64,26,18,10),E(100,100,44),cute(100,96)],대나무:()=>[R(84,10,32,180,10),l('M84 70H116M84 130H116'),f('M116 60C140 30 170 36 180 46C166 66 140 74 116 60Z')],인형:()=>bd('곰'),조개:()=>A.조개(),봉:()=>ITEM.봉(),풍선:()=>ITEM.풍선(),꽃:()=>ITEM.꽃(),우산:()=>ITEM.우산(),국자:()=>ITEM.국자(),막대사탕:()=>ITEM.막대사탕(),등불:()=>ITEM.등불(),귤:()=>[E(100,104,72,64),f('M100 44C120 14 150 18 160 28C148 50 122 54 100 44Z'),cute(100,104,1.3)]};
+const snow=(x,y,r)=>r>20?[petals(x,y,r*.6,r*.42,r*.15,6),E(x,y,r*.24)]:star(x,y,r,6,.45);
+const HAIR={긴:()=>f('M66 34C40 52 54 84 42 108C30 134 48 152 62 142C76 154 124 154 138 142C152 152 170 134 158 108C146 84 160 52 134 34Z'),
+ 올림:()=>[E(100,12,22,20),l('M88 10Q100 0 112 10'),f('M60 72C50 20 150 20 140 72Z')],당고:()=>[mir(E(60,26,20),l('M50 24Q60 14 70 24')),f('M60 72C50 20 150 20 140 72Z')],
+ 양갈래:()=>[mir(f('M66 52C32 38 14 74 28 102C34 118 26 130 16 128C24 146 54 142 58 116C62 100 56 84 68 78Z'),l('M46 66Q34 86 44 108')),f('M60 72C50 20 150 20 140 72Z')],
+ 곱슬:()=>puff(100,68,56,52,12),땋은:()=>[f('M60 72C50 20 150 20 140 72Z'),E(148,86,14,13),E(155,108,13,12),E(156,129,11,11),f('M148 138H164L166 160Q156 154 146 160Z')],
+ 단발:()=>f('M62 40C44 62 46 96 54 108C64 116 136 116 146 108C154 96 156 62 138 40Z'),짧은:()=>f('M58 76C46 16 154 16 142 76Z'),없음:()=>[]};
+const BANG={a:()=>[f('M57 76C46 34 72 16 102 16C134 16 154 36 143 76C138 68 134 60 131 50C122 60 112 60 104 48C97 60 84 61 76 53C70 60 62 68 57 76Z')],b:()=>[f('M57 76C46 34 72 16 102 16C134 16 154 36 143 76C140 60 128 48 112 40C98 56 74 62 57 76Z'),l('M112 40Q104 30 92 28')],
+ s:()=>[f('M56 74C46 40 66 14 98 14C104 6 116 6 114 14C140 18 152 44 144 74C138 64 136 56 128 50L120 58L112 46L100 58L92 46L78 58L72 52C64 58 60 66 56 74Z')]};
+const top0=()=>f('M82 90Q100 100 118 90L116 116Q100 122 84 116Z');
+const DRESS={공주:()=>[f('M84 112H116C140 130 160 156 166 178C156 190 144 186 138 180C128 192 114 190 108 182C100 190 84 190 78 182C68 192 54 186 46 180C40 184 36 182 34 178C40 156 60 130 84 112Z'),l('M50 152Q100 172 150 152'),mir(l('M84 122Q70 150 66 178')),top0(),T(HAT.리본(),100,122,.36)],
+ 풍성:()=>[f('M84 112C44 122 28 154 28 176C52 194 148 194 172 176C172 154 156 122 116 112Z'),f('M84 114C50 124 42 142 42 154C54 162 62 146 74 152C86 160 90 144 100 150C110 144 114 160 126 152C138 146 146 162 158 154C158 142 150 124 116 114Z'),mir(T(HAT.리본(),64,166,.2)),E(100,172,5),top0(),heart(100,106,7)],
+ 튤립:()=>[f('M84 112C50 122 38 150 44 184C64 182 74 172 80 160Z'),f('M116 112C150 122 162 150 156 184C136 182 126 172 120 160Z'),f('M84 112C70 130 68 160 100 192C132 160 130 130 116 112Z'),l('M100 124V164'),top0(),mir(f('M100 92C88 80 72 88 68 98C80 104 94 102 100 92Z'))],
+ 딸기:()=>[f('M84 112C46 116 30 146 40 170C56 192 144 192 160 170C170 146 154 116 116 112Z'),seeds([62,142],[84,154],[116,154],[138,142],[60,168],[100,174],[140,168],[100,136]),f('M84 112C76 122 64 118 60 128C76 132 84 126 88 122C92 132 100 136 100 136C100 136 108 132 112 122C116 126 124 132 140 128C136 118 124 122 116 112Z'),top0()],
+ 구름:()=>[puff(100,152,60,34,11),puff(100,134,40,18,9),top0(),star(100,106,8)],
+ 발레:()=>[f('M84 136C82 156 80 168 78 176H92L98 142L108 176H122C120 168 118 156 116 136Z'),mir(f('M78 174C66 176 62 188 66 190H92V174Z')),puff(100,134,58,14,14),puff(100,126,44,11,12),top0()],
+ 인어:()=>[f('M80 118C68 146 78 166 96 172C76 170 54 178 50 196C72 200 90 194 100 182C110 194 128 200 150 196C146 178 124 170 104 172C122 166 132 146 120 118Q100 126 80 118Z'),l('M78 134Q86 144 94 134Q100 144 106 134Q114 144 122 134M80 152Q88 160 96 152Q104 162 112 152Q116 158 120 152'),f('M84 92H116L118 120Q100 128 82 120Z'),mir(f('M100 100C92 94 82 98 82 106C86 114 96 112 100 106Z'))],
+ 바지:()=>[f('M80 136H120L124 178H104L100 154L96 178H76Z'),mir(R(66,174,32,15,7)),f('M80 90Q100 98 120 90L124 142Q100 150 76 142Z'),l('M100 95V146'),mir(f('M100 94L84 90L88 106Z')),D(107,114,2.6),D(107,128,2.6)],
+ 로브:()=>[f('M82 90Q100 98 118 90C132 124 150 160 152 182C120 194 80 194 48 182C50 160 68 124 82 90Z'),l('M100 98V188'),star(76,166,8),star(126,158,10),star(118,178,6),T(HAT.리본(),100,100,.36)],
+ 우주:()=>[R(64,88,72,62,18),f('M74 138H126L130 176H104L100 156L96 176H70Z'),mir(R(62,172,36,17,8)),R(80,106,40,26,8),heart(92,120,6),D(110,115,3),D(110,124,3)]};
+const LOW=[.92,0,0,.92,8,16];
+const person=o=>{const h=o.hair||'긴',bare='바지우주로브인어'.includes(o.d||'공주');return[o.wing?mir(f('M88 128C60 74 14 74 16 104C10 124 34 136 52 134C34 144 34 166 50 166C70 166 84 148 90 134Z'),l('M36 100Q58 104 76 124')):[],
+ o.cape?f('M80 104C44 136 40 168 44 190C80 198 120 198 156 190C160 168 156 136 120 104Z'):[],HAIR[h](),MM([R(93,82,14,14),mir(f('M82 94C60 104 44 122 42 138C46 150 58 146 62 138C68 126 80 120 88 114Z')),DRESS[o.d||'공주'](),bare?[]:mir(puff(77,99,12,10,6))],LOW),
+ o.hel?[E(100,60,53,50),E(100,63,42,36)]:f('M100 26C130 26 144 48 142 70C140 92 120 103 100 103C80 103 60 92 58 70C56 48 70 26 100 26Z'),
+ o.beard?[puff(100,92,38,17,9),f('M100 82C90 74 78 80 76 88C86 92 96 90 100 84C104 90 114 92 124 88C122 80 110 74 100 82Z')]:[],
+ o.eye=='h'?mir(l('M73 74Q81 62 89 74')):o.eye=='s'?mir(l('M73 71Q81 79 89 71')):[Y(81,71,7.2),Y(119,71,7.2),bare&&(h=='짧은'||o.beard||o.hel)?[]:mir(l('M74 65L67 61M72 70L65 69'))],mir(E(69,84,6.5,4)),o.beard?E(100,79,6,5):l('M95 87Q100 92 105 87'),
+ o.hel||h=='없음'?[]:BANG[h=='짧은'?'s':o.b||'a'](),
+ o.hat?T(HAT[o.hat](),...({리본:[132,30,.5,0,20],꽃관:[100,48,.92],왕관:[100,20,.52],별:[100,38,.8],조개:[124,36,.5,0,16],달:[128,26,.42],귀:[100,28,.8],해적:[100,48,.92]}[o.hat]||[100,38,.92])):[],
+ o.i?T(ITEM[o.i](),154,112,.52,0,8):[]]};
+
+/* ===== 4. 그림 모음 ===== */
+const carB=()=>f('M16 130Q16 102 46 98L62 66Q66 58 78 58H126Q138 58 144 66L162 98Q184 102 184 130V142Q184 148 178 148H22Q16 148 16 142Z');
+const carW=()=>[f('M60 96L72 72Q74 69 80 69H97V96Z'),f('M107 69H124Q132 69 136 74L148 96H107Z')];
+const carE=()=>[E(174,122,7,9),wheel(56,148,21),wheel(146,148,21)];
+const A={
+ 사과:()=>[f('M100 62C70 35 22 55 28 110C33 160 70 188 100 174C130 188 167 160 172 110C178 55 130 35 100 62Z'),l('M100 62Q98 40 108 24'),f('M106 44Q130 14 158 26Q144 58 106 44Z'),cute(100,112,1.2)],
+ 바나나:()=>[f('M36 44Q44 142 146 160Q172 162 178 146Q104 122 68 40L62 22L42 26Z'),l('M52 44Q72 130 160 152')],
+ 딸기:()=>[f('M100 186C58 165 22 112 34 78C46 48 154 48 166 78C178 112 142 165 100 186Z'),E(66,98,5,7),E(134,98,5,7),E(100,152,5,7),E(76,136,5,7),E(124,136,5,7),f('M100 40L118 56L148 50L136 72L116 76L100 90L84 76L64 72L52 50L82 56Z'),l('M100 42V20'),cute(100,108)],
+ 포도:()=>[l('M100 48V20'),f('M100 40Q124 10 152 26Q140 54 100 40Z'),[[55,66],[85,62],[115,62],[145,66],[70,94],[100,92],[130,94],[85,122],[115,122],[100,150]].map(p=>E(p[0],p[1],18))],
+ 수박:()=>[f('M12 78A88 88 0 0 0 188 78Z'),f('M28 78A72 72 0 0 0 172 78Z'),[[62,98],[138,98],[74,124],[126,124],[100,138]].map(p=>E(p[0],p[1],4,7)),cute(100,98)],
+ 당근:()=>[E(82,34,10,26,-20),E(118,34,10,26,20),E(100,30,11,28),f('M64 66Q100 46 136 66Q132 136 100 190Q68 136 64 66Z'),l('M66 90H84M134 108H114M76 134H92')],
+ 체리:()=>[l('M62 118Q70 60 116 26Q124 70 138 118'),f('M116 28Q150 8 176 34Q148 56 116 28Z'),E(60,142,34),E(140,142,34),eyes(60,138,9,3.5),smile(60,146,6),eyes(140,138,9,3.5),smile(140,146,6)],
+ 버섯:()=>[f('M72 100Q78 140 66 172Q100 190 134 172Q122 140 128 100Z'),f('M16 104Q22 26 100 24Q178 26 184 104Q100 126 16 104Z'),E(100,58,18,15),E(52,84,13,11),E(148,84,13,11),cute(100,138)],
+ 아이스크림:()=>[G([62,100],[138,100],[100,192]),l('M74 126L116 100M86 156L130 116M126 126L84 100M114 156L70 116'),E(100,72,46,42),f('M54 78Q54 100 68 98Q78 112 90 98Q102 116 114 98Q126 110 134 97Q148 98 146 78Q100 92 54 78Z'),E(100,24,12),cute(100,60,.8)],
+ 도넛:()=>[E(100,100,82,76),f('M100 34C150 34 170 70 166 104C160 126 148 112 140 132C128 152 112 134 98 152C84 160 72 136 58 134C34 128 32 104 34 92C38 56 66 34 100 34Z'),E(100,96,26,23),l('M62 72L70 80M120 54L132 58M146 92L142 104M84 50L78 58M60 108L70 104M118 130L128 124')],
+ 사탕:()=>[f('M52 100L14 66Q26 100 14 134Z'),f('M148 100L186 66Q174 100 186 134Z'),E(100,100,50),l('M72 60Q92 100 72 140M128 60Q108 100 128 140')],
+ 막대사탕:()=>[R(94,120,12,74,4),E(100,76,60),l('M100 76Q112 66 114 80Q112 98 94 96Q74 90 78 68Q86 44 112 48Q142 58 138 90Q128 122 94 122')],
+ 컵케이크:()=>[f('M48 110H152L136 182H64Z'),l('M74 112L82 180M100 112V180M126 112L118 180'),f('M40 112Q22 88 48 78Q48 54 72 54Q80 26 104 32Q132 28 132 56Q156 58 152 80Q176 90 160 112Z'),E(100,24,13),cute(100,82)],
+ 별:()=>[f('M90 22Q100 6 110 22L128 60L172 66Q190 70 178 84L146 116L154 160Q156 178 138 170L100 150L62 170Q44 178 46 160L54 116L22 84Q10 70 28 66L72 60Z'),cute(100,96,1.2)],
+ 하트:()=>[heart(100,100,78),cute(100,92,1.3)],
+ 해:()=>[petals(100,100,76,18,11,10),E(100,100,54),cute(100,96,1.3)],
+ 달:()=>[f('M120 14A88 88 0 1 0 184 138A72 72 0 0 1 120 14Z'),star(158,62,20),D(72,96,6),l('M84 126Q98 138 110 126'),l('M54 90L62 94')],
+ 구름:()=>[cloud(100,104,2.1),cute(100,100,1.4)],
+ 무지개:()=>[[88,74,60,46,32].map(r=>f(`M${100-r} 140A${r} ${r} 0 0 1 ${100+r} 140Z`)),cloud(32,146,.75),cloud(168,146,.75)],
+ 꽃:()=>[f('M95 120H105V194H95Z'),f('M104 170Q130 130 162 146Q144 180 104 176Z'),petals(100,74,40,26,22,6,30),E(100,74,25),cute(100,72,.8)],
+ 튤립:()=>[f('M95 110H105V192H95Z'),f('M96 188Q50 170 46 112Q84 130 98 176Z'),f('M104 188Q150 170 154 112Q116 130 102 176Z'),f('M54 34Q46 116 100 120Q154 116 146 34Q128 44 120 60Q112 36 100 22Q88 36 80 60Q72 44 54 34Z'),cute(100,84)],
+ 해바라기:()=>[f('M95 120H105V194H95Z'),f('M104 172Q130 134 160 150Q144 182 104 178Z'),f('M96 182Q70 144 40 160Q56 192 96 188Z'),petals(100,78,54,20,10,14),E(100,78,38),cute(100,74)],
+ 나무:()=>[f('M84 118L78 190H122L116 118Z'),f('M46 128Q12 116 26 82Q24 48 60 46Q74 12 106 20Q140 14 148 48Q184 58 174 92Q178 126 142 130Q100 146 46 128Z'),E(64,88,11),E(130,72,11),E(118,110,11),cute(96,76,.9)],
+ 풍선:()=>[l('M100 146Q86 168 100 192'),f('M100 146C54 128 40 92 44 66C50 30 74 14 100 14C126 14 150 30 156 66C160 92 146 128 100 146Z'),G([100,142],[88,158],[112,158]),l('M66 58Q70 40 84 34'),cute(100,82,1.2)],
+ 공:()=>[E(100,100,82),l('M100 18Q52 100 100 182M100 18Q148 100 100 182'),l('M20 86Q100 60 180 86'),E(100,24,13,7)],
+ 선물:()=>[R(32,92,136,92,5),R(22,66,156,32,5),R(86,66,28,118),f('M100 66Q34 64 52 26Q84 14 100 66Z'),f('M100 66Q166 64 148 26Q116 14 100 66Z'),E(100,60,11)],
+ 우산:()=>[f('M95 96H105V170Q104 192 82 188L82 178Q94 180 95 170Z'),f('M14 104Q22 26 100 24Q178 26 186 104Q166 84 143 102Q122 84 100 102Q78 84 57 102Q34 84 14 104Z'),l('M100 24Q64 54 57 102M100 24Q136 54 143 102M100 24V12')],
+ 집:()=>[R(138,28,20,44),R(40,88,120,96),G([100,14],[186,92],[14,92]),f('M84 184V138Q84 122 100 122Q116 122 116 138V184Z'),D(109,156,3),R(50,108,24,26,2),l('M62 108V134M50 121H74'),R(126,108,24,26,2),l('M138 108V134M126 121H150'),E(100,62,13)],
+ 눈사람:()=>[mir(l('M54 122L20 96M32 105L30 90')),E(100,142,50,48),E(100,68,37),f('M66 90Q100 110 134 90L138 104Q100 122 62 104Z'),f('M118 106L140 148L122 152L106 112Z'),R(76,10,48,28,3),R(62,32,76,10,4),eyes(100,62,13),f('M100 70L128 76L100 80Z'),D(100,130,4),D(100,148,4),l('M86 84Q100 92 114 84')],
+ 컵:()=>[f('M140 80Q184 76 180 114Q174 146 134 142L138 126Q162 128 164 110Q164 94 140 98Z'),f('M34 62H146L138 164Q136 180 120 180H60Q44 180 42 164Z'),E(90,62,56,13),l('M66 36Q56 26 68 14M92 36Q82 26 94 14M118 36Q108 26 120 14'),cute(90,116,1.2)],
+ 양말:()=>[f('M66 44H132V112Q168 126 172 148Q172 180 136 178Q96 178 74 150Q64 138 66 112Z'),R(58,20,82,30,7),l('M66 78H132M66 96H132'),f('M142 116Q178 128 172 156Q166 178 146 178Q128 150 142 116Z')],
+ 왕관:()=>[f('M32 160L16 58L62 98L100 28L138 98L184 58L168 160Z'),R(30,146,140,28,7),E(100,24,12),E(16,54,9),E(184,54,9),heart(100,116,14),E(66,160,7),E(100,160,7),E(134,160,7)],
+ 물고기:()=>[f('M134 100L184 58Q176 100 184 142Z'),f('M76 60Q96 20 126 62Z'),E(82,100,68,48),l('M64 56Q84 100 64 144'),E(44,88,11),Y(43,88,6),l('M20 112Q32 120 42 112'),f('M96 98Q126 92 122 122Q100 126 96 98Z'),l('M108 76Q116 84 108 92M126 78Q134 88 128 98')],
+ 고래:()=>[l('M78 54Q76 32 56 28M78 54Q80 32 100 28'),f('M16 112Q16 58 78 58Q124 60 142 102Q152 112 162 86Q142 70 146 48Q166 50 172 66Q182 50 198 54Q196 82 178 90Q178 158 108 162Q20 164 16 112Z'),f('M18 124Q60 142 112 134Q112 154 100 162Q24 162 18 124Z'),l('M46 134V158M72 138V162M96 136V160'),D(46,102,6),E(34,116,7,5)],
+ 오리:()=>[f('M30 110Q56 128 78 104Q82 98 78 92Q50 84 52 56Q60 26 92 28Q124 34 118 72Q116 92 146 92Q166 90 184 76Q192 164 112 168Q38 168 30 110Z'),f('M54 58Q22 54 18 66Q28 82 56 76Z'),Y(80,56,7),f('M96 112Q130 100 154 118Q136 150 108 144Q94 132 96 112Z')],
+ 병아리:()=>[l('M82 160V184M72 188L82 182L92 188M118 160V184M108 188L118 182L128 188'),E(100,104,66,62),l('M100 42Q92 28 98 18M104 42Q110 28 118 24'),mir(f('M38 92Q14 112 30 138Q48 132 48 112Z')),eyes(100,90,24,6),G([88,100],[112,100],[100,116]),mir(E(62,108,8,6))],
+ 나비:()=>[mir(f('M94 92Q70 24 28 32Q4 56 26 92Q50 112 94 104Z'),f('M94 106Q44 108 38 140Q42 174 70 170Q92 150 96 114Z'),E(46,66,15),E(64,142,11)),E(100,106,10,46),E(100,54,15),mir(l('M94 42Q86 20 72 20')),eyes(100,52,5,2.5),smile(100,58,4)],
+ 무당벌레:()=>[mir(l('M46 84L22 72M38 116L14 118M48 146L26 162')),E(100,46,32,26),mir(l('M88 24Q80 10 68 12')),E(100,112,66,62),l('M100 50V174'),mir(E(68,86,12),E(62,122,13),E(80,150,10)),eyes(100,38,12,4)],
+ 애벌레:()=>[E(168,140,20),E(140,126,22),E(112,138,23),E(82,126,24),l('M44 72Q38 52 26 48M66 70Q74 50 86 48'),E(26,46,6),E(86,46,6),E(54,102,35),cute(54,98,.95),l('M82 150V162M112 161V172M140 148V160')],
+ 달팽이:()=>[f('M20 160Q14 120 34 100Q26 76 36 62H58Q66 84 58 112Q68 146 110 146H168Q190 150 188 172H36Q22 172 20 160Z'),l('M38 64L26 38M54 62L62 38'),E(26,34,7),E(62,34,7),E(118,102,54),l('M118 102Q126 92 132 104Q132 122 114 120Q94 114 98 92Q108 70 132 76Q154 88 150 116'),Y(43,86,5),l('M32 102Q40 108 48 102')],
+ 자동차:()=>[carB(),carW(),l('M102 98V146M110 110H120'),carE()],
+ 버스:()=>[R(14,48,172,104,14),[28,62,96].map(x=>R(x,64,26,30,4)),R(132,64,36,72,4),l('M150 64V136M14 110H132'),E(20,132,5,8),wheel(56,152,20),wheel(118,152,20)],
+ 기차:()=>[R(110,42,66,92,5),R(102,28,82,18,6),R(124,58,38,34,4),R(28,80,84,54,8),f('M44 80V54H36V42H70V54H62V80Z'),E(56,22,12),E(80,14,8),G([28,134],[8,156],[40,156]),wheel(54,152,17),wheel(92,152,17),wheel(146,146,25)],
+ 배:()=>[R(66,72,76,42,4),R(82,44,20,30),R(110,52,16,22),E(84,92,9),E(106,92,9),E(128,92,9),f('M14 112H186L160 164H42Z'),l('M24 130H176'),l('M8 178Q24 166 40 178T72 178T104 178T136 178T168 178T196 178')],
+ 로켓:()=>[f('M72 104L38 142V168L74 148Z'),f('M128 104L162 142V168L126 148Z'),f('M84 152Q76 178 100 196Q124 178 116 152Z'),f('M100 8Q142 52 134 128Q132 144 124 154H76Q68 144 66 128Q58 52 100 8Z'),l('M74 58Q100 68 126 58'),E(100,92,20),E(100,92,12),l('M70 134H130')],
+ 비행기:()=>[f('M150 88L172 40H190L184 100Z'),f('M12 112Q16 80 62 78H160Q188 82 190 102Q186 124 150 130H58Q18 132 12 112Z'),f('M24 96Q38 80 58 80L56 98Z'),E(80,98,7),E(102,98,7),E(124,98,7),E(146,98,7),f('M88 114H126L102 168H80Z'),f('M94 78L104 40H120L122 78Z'),l('M20 118Q30 124 40 120')],
+ /* 4세부터 */
+ 펭귄:()=>[mir(E(78,184,20,9)),f('M100 14C44 14 44 70 42 120C42 170 70 184 100 184C130 184 158 170 158 120C156 70 156 14 100 14Z'),mir(f('M46 92Q14 124 26 150Q46 146 50 126Z')),f('M100 58Q72 40 62 66Q60 80 68 92Q56 172 100 174Q144 172 132 92Q140 80 138 66Q128 40 100 58Z'),eyes(100,70,17,5),G([87,82],[113,82],[100,96]),f('M62 104Q100 122 138 104L136 116Q100 134 64 116Z')],
+ 부엉이:()=>[f('M46 30Q60 46 100 40Q140 46 154 30Q166 90 158 130Q148 180 100 180Q52 180 42 130Q34 90 46 30Z'),mir(f('M44 92Q22 130 46 164Q64 142 58 108Z')),mir(E(74,76,26),E(74,76,14),Y(76,77,9)),G([90,92],[110,92],[100,110]),f('M66 126Q66 172 100 174Q134 172 134 126Q117 138 100 126Q83 138 66 126Z'),l('M80 144Q90 154 100 144Q110 154 120 144'),mir(l('M78 180V190M88 181V190'))],
+ 닭:()=>[l('M88 164V188L78 192M88 188L98 192M114 164V188L104 192M114 188L124 192'),f('M130 104Q136 40 184 48Q176 62 188 70Q174 80 184 94Q164 104 156 124Z'),f('M52 58Q48 32 74 30Q100 32 98 62Q104 96 140 98Q166 120 144 150Q108 180 70 158Q44 138 52 58Z'),puff(74,26,18,8,5,.3),f('M52 54L30 62L52 70Z'),E(50,84,7,11),Y(70,54,7),f('M88 114Q120 100 138 120Q122 148 98 140Q86 130 88 114Z')],
+ 문어:()=>[f('M46 100Q38 150 14 150Q8 166 26 168Q58 164 66 130Q66 168 48 178Q54 192 70 186Q90 170 88 136H112Q110 170 130 186Q146 192 152 178Q134 168 134 130Q142 164 174 168Q192 166 186 150Q162 150 154 100Z'),f('M100 14C48 14 32 62 44 104Q54 138 100 140Q146 138 156 104C168 62 152 14 100 14Z'),eyes(100,84,22,7),E(100,108,9,7),mir(E(60,102,8,6)),E(74,42,8),E(98,34,6)],
+ 게:()=>[mir(l('M48 134L22 144M54 148L32 166M66 158L54 180')),mir(f('M52 92Q30 90 30 70L42 62Q48 78 66 82Z'),f('M34 74Q4 62 16 24L34 44L48 20Q66 56 34 74Z')),mir(l('M82 78V52'),E(82,48,11),Y(82,48,6)),E(100,116,58,44),l('M80 122Q100 142 120 122'),mir(E(62,120,8,6))],
+ 거북이:()=>[f('M150 128Q152 86 176 82Q198 88 192 112Q186 130 160 146Z'),R(42,134,28,34,10),R(116,134,28,34,10),G([24,134],[6,146],[30,146]),f('M18 138Q22 56 94 54Q160 56 164 138Z'),R(12,130,160,16,8),f('M94 72L118 88L110 114H78L70 88Z'),l('M94 72V54M118 88L144 78M110 114L118 130M78 114L70 130M70 88L44 78'),Y(178,100,6),l('M174 112Q182 116 188 110')],
+ 돌고래:()=>[f('M10 116Q22 104 38 100Q60 46 124 64Q160 78 168 120Q190 124 196 146Q176 146 164 140Q158 156 138 164Q136 146 148 128Q124 106 92 118Q58 130 30 122Q16 124 10 116Z'),f('M88 58Q100 26 128 30Q116 48 122 66Z'),f('M78 114Q74 146 98 156Q102 132 102 114Z'),f('M34 120Q70 104 102 112Q68 130 34 120Z'),Y(58,94,6.5),l('M20 180Q40 168 60 180T100 180T140 180T180 180')],
+ 상어:()=>[f('M84 66L108 18Q122 40 122 68Z'),f('M160 92L192 44Q184 90 196 144L160 116Z'),f('M8 100Q40 54 104 60Q150 70 172 102Q140 144 88 142Q34 140 8 100Z'),f('M88 118Q86 150 112 168Q120 138 116 120Z'),Y(50,84,7),l('M80 80Q74 94 80 108M92 78Q86 94 92 110'),f('M22 112Q46 128 74 116Q60 140 34 126Z'),l('M34 117L40 125L47 119L54 127L61 119')],
+ 해파리:()=>[l('M52 104Q38 128 54 146T48 186M76 108Q64 132 80 150T74 192M124 108Q136 132 120 150T126 192M148 104Q162 128 146 146T152 186M100 110Q90 134 100 152T100 194'),f('M24 98Q28 18 100 16Q172 18 176 98Q162 116 144 100Q124 118 100 102Q76 118 56 100Q38 116 24 98Z'),cute(100,66,1.3),E(60,46,7),E(144,52,8)],
+ 꿀벌:()=>[E(82,46,24,34,-20),E(120,46,24,34,20),G([164,104],[190,112],[162,122]),E(100,112,68,44),l('M94 68Q82 112 94 156M118 70Q108 112 118 154M140 78Q132 112 140 146'),eyes(58,104,12,5),smile(58,116,8),l('M50 72Q44 48 30 46M66 70Q66 50 56 42'),E(28,46,5),E(55,38,5)],
+ 소방차:()=>[R(12,84,114,60,5),R(126,58,62,86,8),R(138,70,38,32,4),R(140,46,20,12,4),f('M14 74L108 40L114 52L18 86Z'),l('M34 67L39 78M54 60L59 71M74 52L79 63M94 45L99 56'),R(24,98,28,28,3),E(82,112,16),E(82,112,7),l('M12 134H188'),wheel(46,148,20),wheel(150,148,20)],
+ 경찰차:()=>[siren(),carB(),carW(),star(102,122,14),l('M16 112H80M124 112H164'),carE()],
+ 구급차:()=>[R(64,40,20,12,4),R(12,52,116,94,8),f('M128 74H156Q164 74 168 82L184 108V146H128Z'),f('M138 84H154L168 108H138Z'),f('M60 70H78V88H96V106H78V124H60V106H42V88H60Z'),l('M12 134H184'),wheel(48,148,20),wheel(150,148,20)],
+ 트럭:()=>[R(10,46,116,96,5),f('M126 72H158Q166 72 170 80L186 108V142H126Z'),f('M138 84H156L170 108H138Z'),heart(68,96,24),R(8,138,180,10,4),wheel(44,150,20),wheel(152,150,20)],
+ 헬리콥터:()=>[R(94,34,8,22),R(20,26,156,10,5),f('M124 78L176 72V58H190V104H176V92L130 112Z'),E(88,96,62,44),f('M32 92Q38 58 84 56V96Z'),R(96,74,26,24,4),l('M66 138V156M112 138V156'),R(38,156,102,9,4),E(183,81,14),D(183,81,3)],
+ 돛단배:()=>[R(96,14,7,120),f('M92 24Q36 74 32 124H92Z'),f('M108 36Q152 78 160 124H108Z'),l('M54 88H92M110 88H146'),G([103,14],[132,22],[103,32]),f('M16 134H184Q174 172 142 172H58Q26 172 16 134Z'),l('M24 150H178'),l('M8 184Q24 174 40 184T72 184T104 184T136 184T168 184T196 184')],
+ 잠수함:()=>[f('M88 66V34H70V22H102V66Z'),f('M66 74V60Q68 52 78 52H126Q136 52 138 60V74Z'),f('M168 112L192 82V146Z'),E(98,114,82,48),E(54,112,17),E(98,112,17),E(142,112,17),E(54,112,10),E(98,112,10),E(142,112,10),E(30,48,8),E(18,28,6),E(38,20,5)],
+ 트랙터:()=>[R(94,24,70,10,4),R(100,34,56,62,3),R(108,44,40,34,3),R(24,82,92,48,8),R(40,46,10,38,3),E(45,34,9),l('M34 96H66M34 106H66M34 116H66'),wheel(136,136,42),wheel(48,150,26),l('M136 94V106M136 166V178M94 136H106M166 136H178')],
+ 성:()=>[R(56,80,88,104),R(20,72,40,112),R(140,72,40,112),G([40,22],[68,74],[12,74]),G([160,22],[188,74],[132,74]),f('M56 82V64H68V72H82V64H94V72H106V64H118V72H132V64H144V82Z'),R(84,38,32,34),G([100,4],[122,40],[78,40]),f('M80 184V144Q80 122 100 122Q120 122 120 144V184Z'),D(112,156,3),f('M32 118V104Q32 94 40 94Q48 94 48 104V118Z'),f('M152 118V104Q152 94 160 94Q168 94 168 104V118Z'),heart(100,102,9),G([40,22],[40,4],[56,12]),G([160,22],[160,4],[176,12])],
+ 로봇:()=>[l('M100 34V18'),E(100,14,7),R(54,32,92,60,12),R(66,46,68,30,10),eyes(100,60,16,6),mir(R(42,50,12,24,4)),R(60,98,80,62,8),R(74,110,32,24,3),l('M80 126L88 116L94 126L100 116'),E(122,116,7),E(122,136,7),mir(R(34,102,22,48,9),E(45,156,11),R(68,160,24,20,3),R(62,178,34,12,5))],
+ 트리:()=>[R(86,162,28,28,2),G([100,100],[172,166],[28,166]),G([100,62],[156,122],[44,122]),G([100,28],[138,78],[62,78]),star(100,24,18),E(82,66,7),E(114,72,7),E(74,108,8),E(104,102,8),E(130,112,8),E(56,152,8),E(90,146,8),E(120,152,8),E(148,154,7)],
+ 케이크:()=>[R(94,20,12,34,2),f('M100 2Q110 14 100 20Q90 14 100 2Z'),R(52,54,96,50,6),f('M52 60Q52 80 64 76Q76 90 88 76Q100 92 112 76Q124 90 136 76Q148 80 148 60Q148 54 142 54H58Q52 54 52 60Z'),R(24,104,152,64,6),f('M24 112Q24 134 40 128Q52 144 68 128Q84 146 100 128Q116 146 132 128Q148 144 160 128Q176 134 176 112Q176 104 168 104H32Q24 104 24 112Z'),E(100,174,92,11),E(48,152,6),E(100,154,6),E(152,152,6)],
+ 햄버거:()=>[f('M24 146H176Q176 180 146 180H54Q24 180 24 146Z'),R(20,126,160,22,10),f('M18 116L46 134L74 116L102 136L130 116L158 134L182 116Z'),f('M14 108Q24 94 38 106Q52 94 68 106Q84 94 100 106Q116 94 132 106Q148 94 164 106Q178 94 186 108Q180 120 164 116H34Q20 120 14 108Z'),f('M22 98Q26 26 100 24Q174 26 178 98Z'),cute(100,72,1.2),E(56,56,5,3,-30),E(88,40,5,3),E(122,42,5,3,20),E(148,60,5,3,30)],
+ 피자:()=>[f('M100 192L22 52Q100 22 178 52Z'),f('M16 54Q14 34 30 30Q100 8 170 30Q186 34 184 54Q178 64 166 58Q100 34 34 58Q22 64 16 54Z'),E(72,76,15),E(126,82,15),E(100,132,15),E(98,62,6),E(92,104,6),l('M118 112L128 116M74 104L82 98')],
+ /* 5세부터 */
+ 티라노:()=>[f('M118 124Q160 128 194 92Q190 160 124 166Z'),f('M70 40Q100 18 124 44Q142 74 138 118Q150 168 116 172L118 190H92L92 168Q66 160 66 124Q70 104 78 92Q56 98 34 90Q18 86 20 66Q28 44 70 40Z'),l('M30 78Q54 86 80 78'),E(106,146,24,26),R(78,176,50,15,7),l('M72 112Q56 110 54 122M76 122Q62 124 62 134'),D(66,56,6),D(32,62,2.5),f('M126 50L144 52L136 66Z'),f('M138 74L156 80L142 92Z'),f('M140 100L160 108L144 118Z')],
+ 브라키오:()=>[f('M134 104Q170 110 194 150Q160 152 134 136Z'),f('M46 28Q20 26 14 44Q18 60 44 56Q50 60 50 74Q48 110 62 134V184H84V152H118V184H140V140Q152 96 104 92Q78 90 76 60Q74 30 46 28Z'),D(38,42,5),l('M18 50Q26 54 34 50'),E(100,114,8),E(118,124,6),E(82,118,6),l('M64 178H82M120 178H138')],
+ 트리케라톱스:()=>[f('M144 110Q178 118 194 146Q164 154 142 142Z'),E(118,120,46,36),R(88,142,22,38,8),R(130,142,22,38,8),puff(66,84,38,38,9),f('M30 92Q32 66 66 64Q98 70 96 102Q90 130 60 128Q42 128 26 116Q20 104 30 92Z'),f('M50 68L36 34L64 62Z'),f('M80 68L88 34L92 74Z'),f('M34 90L16 76L42 80Z'),D(60,92,5),l('M36 114Q50 120 62 112'),E(120,104,7),E(140,116,6),E(120,128,5)],
+ 스테고:()=>[f('M52 84L38 56L68 64Z'),f('M68 70L64 32L94 56Z'),f('M92 60L104 20L124 60Z'),f('M122 66L144 38L146 80Z'),f('M144 88L172 74L160 106Z'),f('M12 116Q22 98 46 100Q66 60 104 60Q148 62 160 116Q178 130 196 132Q176 148 148 142V178H126V150H82V178H60V144Q50 132 34 132Q12 132 12 116Z'),D(32,112,4),l('M16 122Q26 126 34 122'),E(92,92,8),E(120,98,8),E(106,120,7)],
+ 익룡:()=>[f('M92 88Q60 28 10 52Q26 66 24 88Q44 82 50 104Q70 98 88 116Z'),f('M108 88Q140 28 190 52Q174 66 176 88Q156 82 150 104Q130 98 112 116Z'),E(100,112,20,34),mir(l('M92 144L88 168M80 172L88 166L94 174')),f('M84 60Q86 38 110 34L148 14Q134 40 124 54Q122 74 104 76Q92 90 60 92Q74 76 84 60Z'),D(104,54,4.5),l('M68 88Q86 82 96 70')],
+ 아기공룡:()=>[f('M52 92Q48 56 78 48L70 30L92 42L100 20L110 42L130 30L124 50Q152 58 148 92Z'),cute(100,72,1.1),mir(E(72,82,7,5)),f('M30 124Q30 96 40 88L58 104L74 86L90 104L108 86L124 104L142 86L160 104L164 92Q172 104 170 124Q166 186 100 188Q34 186 30 124Z'),E(66,136,12),E(120,132,14),E(94,164,11),mir(E(48,100,10,8))],
+ 포크레인:()=>[R(18,150,104,28,14),E(34,164,7),E(58,164,7),E(82,164,7),E(106,164,7),R(24,118,88,32,6),f('M30 118V66Q30 60 38 60H76Q84 60 86 68L94 118Z'),f('M40 72H72L78 100H40Z'),f('M88 112L124 34H140L104 126Z'),f('M122 38L136 28L180 96L166 104Z'),f('M160 98L186 92Q196 130 172 140L146 128Q160 120 160 98Z'),E(132,36,8)],
+ 덤프트럭:()=>[f('M8 60H112L122 122H30Z'),l('M36 60L52 122M64 60L76 122M90 60L100 122'),puff(60,56,44,12,9),R(124,62,60,72,8),R(138,74,34,28,4),R(20,122,166,20,4),wheel(48,150,21),wheel(92,150,21),wheel(154,150,21)],
+ 레미콘:()=>[f('M16 74L40 52L112 60Q124 88 112 116L40 122L16 104Z'),l('M52 53Q38 88 60 120M78 56Q64 88 86 118M102 59Q92 88 106 116'),R(124,56,60,78,8),R(138,68,34,30,4),R(12,122,174,18,4),wheel(44,150,20),wheel(90,150,20),wheel(154,150,20)],
+ 오토바이:()=>[wheel(44,140,32),wheel(156,140,32),l('M156 140L130 72M122 66L146 58'),f('M58 96Q88 100 96 82Q124 68 136 88L140 116Q120 136 92 138Q62 134 50 108Z'),f('M36 84Q66 74 98 86Q92 98 60 100Q40 98 36 84Z'),E(98,122,14),E(142,76,10),R(18,132,70,9,4)],
+ 자전거:()=>[wheel(44,134,36),wheel(156,134,36),l('M44 134L78 78H134L100 134H44M78 78L100 134M134 78L156 134M134 78L128 54H150M70 60L78 78'),R(54,52,32,11,5),E(100,134,11),l('M100 134L112 154M104 156H120'),R(130,66,34,24,4),l('M130 78H164')],
+ 열기구:()=>[l('M70 128L80 158M130 128L120 158'),f('M100 8C46 8 22 48 34 86Q46 120 70 132H130Q154 120 166 86C178 48 154 8 100 8Z'),f('M100 8Q50 60 84 132H116Q150 60 100 8Z'),l('M30 74Q100 100 170 74'),R(76,156,48,34,6),l('M76 168H124'),heart(100,54,13)],
+ UFO:()=>[f('M66 122L38 190H162L134 122Z'),f('M56 88Q56 32 100 30Q144 32 144 88Z'),T(alien(),100,66,.34),E(100,102,86,27),E(100,92,52,12),[34,66,100,134,166].map((x,i)=>E(x,[104,114,118,114,104][i],7))],
+ 경주차:()=>[f('M154 76H188V88H176V116H162V88H154Z'),f('M6 130Q50 108 78 104Q88 78 118 84L130 104H184V140H12Q6 138 6 130Z'),E(104,82,18),f('M92 82H118Q116 92 104 92Q94 92 92 82Z'),E(140,122,14),l('M137 118L142 114V130M28 126L74 118'),wheel(48,142,22),wheel(164,142,24)],
+ 공작:()=>[petals(100,108,62,30,15,11,180).slice(0,7),petals(100,108,68,11,8,11,180).slice(0,7),f('M78 150Q72 112 90 96V74Q86 52 104 50Q122 54 116 76V98Q130 116 122 150Q100 172 78 150Z'),l('M104 50V32M104 50L92 36M104 50L116 36'),E(104,30,4),E(91,34,4),E(117,34,4),D(104,64,4),G([90,64],[90,74],[78,70]),f('M96 112Q116 106 122 126Q112 146 98 134Z'),l('M92 158V184M82 188L92 182L102 188M110 158V184M100 188L110 182L120 188')],
+ 해마:()=>[f('M118 34Q152 40 146 78Q178 98 156 142Q142 170 112 162Q92 150 108 138Q116 134 120 144Q132 140 132 122Q88 122 96 78Q74 84 52 78Q42 70 52 64Q76 66 84 46Q94 28 118 34Z'),f('M148 84Q184 80 178 116Q166 112 162 122Z'),l('M104 84Q122 92 144 86M102 100Q122 110 150 104M110 116Q130 126 152 122'),Y(104,54,7),f('M100 32L96 12L112 24L124 10L128 28L144 24L138 42Z')],
+ 잠자리:()=>[mir(E(54,72,48,13,8),E(58,98,42,11,-14),l('M96 78L20 66M96 90L26 108')),f('M93 88H107L103 186H97Z'),l('M94 110H106M95 130H105M96 150H104'),E(100,82,13,18),E(100,52,16,14),mir(E(86,46,10,12)),smile(100,56,5)],
+ 드레스:()=>[mir(E(66,48,20,17)),f('M74 32Q86 48 100 48Q114 48 126 32L128 92H72Z'),f('M72 92H128Q172 130 180 176Q164 190 148 178Q132 194 116 180Q100 194 84 180Q68 194 52 178Q36 190 20 176Q28 130 72 92Z'),f('M72 96Q44 120 38 148Q58 160 72 146Q86 160 100 146Q114 160 128 146Q142 160 162 148Q156 120 128 96Z'),R(68,84,64,14,4),T(HAT.리본(),100,98,.5),heart(100,68,8)],
+ 구두:()=>[f('M16 84Q28 74 40 88Q64 130 118 132Q166 136 184 156Q186 168 172 168H98Q70 162 48 130L42 168H30Q30 120 16 84Z'),l('M98 160Q74 150 54 122'),T(HAT.리본(),134,132,.5),star(158,44,16),star(110,72,11),star(66,48,13)],
+ 요술봉:()=>[f('M92 110L104 116L62 194L48 188Z'),star(158,138,20),star(120,64,52),star(120,64,26),star(38,60,14),E(40,110,6),E(66,24,6),l('M74 158L86 164M66 172L78 178')],
+ /* 장면용 작은 그림 */
+ 종:()=>[f('M100 30Q56 34 54 100Q52 130 32 150H168Q148 130 146 100Q144 34 100 30Z'),E(100,158,16),R(30,140,140,16,7),E(100,24,9)],
+ 불가사리:()=>[f('M100 18Q112 66 118 70Q160 66 182 76Q154 104 142 114Q148 156 154 178Q118 164 100 148Q82 164 46 178Q52 156 58 114Q46 104 18 76Q40 66 82 70Q88 66 100 18Z'),cute(100,96)],
+ 조개:()=>[f('M100 164Q30 150 20 92Q30 40 100 32Q170 40 180 92Q170 150 100 164Z'),l('M100 164L48 60M100 164L74 40M100 164V34M100 164L126 40M100 164L152 60'),f('M76 158H124L132 178H68Z')],
+ 행성:()=>[E(100,100,54),l('M54 74Q100 92 146 74M48 112Q90 128 138 136'),f('M50 84Q-6 128 14 140Q60 152 150 104Q210 66 184 54Q172 50 146 68Q176 62 168 70Q150 90 102 110Q46 132 34 126Q28 118 50 100Z')],
+ 달걀:()=>[f('M100 12C52 12 26 80 28 122C32 168 64 188 100 188C136 188 168 168 172 122C174 80 148 12 100 12Z'),l('M36 84Q52 68 68 84T100 84T132 84T164 84M28 124Q46 108 64 124T100 124T136 124T172 124'),E(100,46,12),E(72,56,7),E(128,56,7),E(56,104,8),E(100,104,8),E(144,104,8),heart(70,152,10),heart(130,152,10),heart(100,162,10)]};
+const alien=()=>[mir(l('M78 50L64 18'),E(62,14,10)),f('M100 34Q30 40 36 100Q50 170 100 176Q150 170 164 100Q170 40 100 34Z'),mir(E(70,100,19,27,-20)),mir(HL(66,90,6)),l('M84 148Q100 160 116 148')];
+
+/* 새 소품 */
+Object.assign(A,{
+ 푸딩:()=>[E(100,172,86,14),f('M54 62C50 50 150 50 146 62L168 158C168 176 32 176 32 158Z'),f('M54 62C50 48 150 48 146 62L152 88C146 102 136 90 126 92C118 116 104 106 98 94C88 90 84 104 70 102C62 100 56 94 48 88Z'),E(100,34,14),l('M102 22Q108 8 122 6'),cute(100,124,1.35)],
+ 식빵:()=>[f('M40 88C14 76 20 32 60 36C78 18 122 18 140 36C180 32 186 76 160 88V160C160 178 40 178 40 160Z'),f('M52 82C32 74 36 48 64 50C82 34 118 34 136 50C164 48 168 74 148 82V152C148 164 52 164 52 152Z'),cute(100,104,1.4),f('M84 50H120V72C116 82 110 74 104 76C98 84 88 80 84 72Z')],
+ 달걀프라이:()=>[f('M54 38C80 10 118 32 140 38C176 40 196 78 178 108C190 140 160 172 130 162C104 188 62 180 50 154C14 148 6 106 28 84C26 62 38 46 54 38Z'),E(100,102,46,43),cute(100,100,1.25),l('M72 80Q78 70 88 68')],
+ 아보카도:()=>[f('M100 10C130 10 138 44 150 74C168 104 172 134 156 160C138 192 62 192 44 160C28 134 32 104 50 74C62 44 70 10 100 10Z'),f('M100 26C122 26 126 56 138 84C154 110 154 134 142 152C126 176 74 176 58 152C46 134 46 110 62 84C74 56 78 26 100 26Z'),E(100,126,33),cute(100,122,.95),mir(l('M40 132Q18 128 14 112')),mir(l('M78 184V196'))],
+ 주먹밥:()=>[f('M100 22C128 22 182 122 182 150C182 178 150 178 100 178C50 178 18 178 18 150C18 122 72 22 100 22Z'),f('M68 132H132V178C110 180 90 180 68 178Z'),cute(100,96,1.4),l('M60 54l4 6M142 60l-5 5M100 36v6')],
+ 붕어빵:()=>[f('M136 98C152 88 168 52 186 56C194 72 176 90 176 102C178 116 194 132 184 146C166 148 152 116 136 108Z'),l('M160 84L176 72M164 102H176M158 120L174 132'),f('M10 104C22 58 72 40 110 54C134 62 150 84 152 102C150 124 132 146 106 152C70 162 24 146 10 104Z'),l('M72 52Q92 100 70 154M92 68Q104 76 92 90M92 90Q104 100 92 112M92 112Q104 122 92 136M116 74Q128 84 116 98M116 98Q128 108 116 122'),Y(46,90,9),E(38,112,9,5.5),l('M12 106Q24 112 30 106'),f('M80 44C92 24 116 28 124 50Q104 52 80 52Z')],
+ 탕후루:()=>[R(95,150,10,46,5),l('M100 6V20'),E(100,42,31,28),E(100,92,33,29),E(100,142,31,28),cute(100,40,.75),cute(100,90,.8),cute(100,140,.75),l('M76 34Q80 26 88 22M74 84Q78 74 86 70M76 134Q80 126 88 122')],
+ 마카롱:()=>[f('M20 104H180C184 156 148 170 100 170C52 170 16 156 20 104Z'),puff(100,112,80,14,15),f('M20 98C20 50 56 34 100 34C144 34 180 50 180 98C180 112 20 112 20 98Z'),cute(100,72,1.35),T(HAT.리본(),142,34,.36,0,20)],
+ 솜사탕:()=>[f('M82 126H118L102 196H98Z'),f('M60 134C24 138 8 104 30 86C12 56 46 28 70 38C82 6 130 8 138 38C172 32 190 64 172 88C190 112 164 140 138 132C122 150 78 150 60 134Z'),cute(98,88,1.4),l('M52 60Q64 48 74 56M136 54Q150 56 152 68')],
+ 딸기우유:()=>[f('M52 70L70 34H130L148 70Z'),R(66,20,68,18,4),R(52,70,96,116,8),l('M100 38L84 70M100 38L116 70M52 86H148'),cute(100,118,1.25),T(A.딸기(),100,162,.18),R(140,4,8,40,3)],
+ 만두:()=>[f('M10 134C10 82 50 50 100 50C150 50 190 82 190 134C176 158 24 158 10 134Z'),f('M34 82C32 62 48 60 56 66C58 48 76 46 84 54C90 40 110 40 116 54C124 46 142 48 144 66C152 60 168 62 166 82Q100 48 34 82Z'),cute(100,112,1.35),l('M70 34Q62 24 72 14M100 28Q92 18 102 8M130 34Q122 24 132 14')],
+ 복숭아:()=>[f('M100 54C60 28 14 62 20 112C26 156 70 178 100 184C130 178 174 156 180 112C186 62 140 28 100 54Z'),f('M100 52C104 22 138 10 160 20C158 46 128 60 100 52Z'),f('M98 52C88 30 66 22 50 30C54 48 76 58 98 52Z'),l('M100 54Q84 74 90 92'),cute(100,118,1.5)],
+ 별똥별:()=>[f('M92 70C126 40 160 22 194 16C186 48 160 82 128 112Z'),l('M118 76Q144 52 172 38'),f('M72 46C80 36 88 44 92 60L98 76L118 78C134 80 136 90 124 100L110 112L116 132C120 148 110 154 98 146L78 136L60 148C46 156 38 148 42 134L46 112L30 98C18 88 24 78 38 78L58 76Z'),cute(78,100,1.05),star(28,38,9),star(152,142,9),star(170,110,6)],
+ 비구름:()=>[f('M38 122C6 122 4 82 34 80C32 48 74 36 90 56C104 30 152 36 152 70C186 64 196 118 162 122Z'),cute(98,88,1.35),[[44,146],[82,156],[120,146],[158,156],[62,180],[102,186],[140,178]].map(p=>f(`M${p[0]} ${p[1]-14}Q${p[0]+13} ${p[1]+4} ${p[0]} ${p[1]+7}Q${p[0]-13} ${p[1]+4} ${p[0]} ${p[1]-14}Z`))],
+ 선인장:()=>[f('M54 88C36 88 34 60 46 58C56 58 54 74 66 74V96Z'),f('M146 100C166 100 168 68 154 66C144 66 146 84 134 86V108Z'),f('M62 150V62C62 12 138 12 138 62V150Z'),T(flower(100,100,60,5),100,20,.42),l('M80 40v8M120 40v8M76 116v8M124 116v8M100 126v8'),cute(100,82,1.1),f('M50 146H150L142 186Q100 194 58 186Z'),R(42,138,116,18,8)],
+ 유령:()=>[f('M34 104C34 44 58 16 100 16C142 16 166 44 166 104C184 96 194 108 184 122C178 132 168 134 164 134L170 178C160 192 148 176 138 174C126 172 122 190 110 188C98 188 94 172 82 172C70 174 62 190 48 184C36 180 34 150 36 134C26 134 16 126 14 116C14 104 26 98 34 104Z'),cute(100,84,1.6),T(HAT.리본(),130,24,.4,0,18)],
+ 찻주전자:()=>[f('M158 88C196 80 196 148 152 146L154 134C176 134 176 98 158 102Z'),f('M44 118C20 112 24 84 4 82C6 68 34 66 52 92Z'),f('M34 116C34 72 62 58 100 58C138 58 166 72 166 116C166 158 140 176 100 176C60 176 34 158 34 116Z'),f('M58 66C62 40 138 40 142 66Q100 80 58 66Z'),E(100,36,10),cute(100,112,1.4),l('M52 148Q100 168 148 148')],
+ 진주조개:()=>[f('M100 118C40 118 14 84 24 54C36 16 164 16 176 54C186 84 160 118 100 118Z'),l('M100 118L48 32M100 118L74 24M100 118V22M100 118L126 24M100 118L152 32'),E(100,116,32),f('M20 128C40 112 62 136 74 130C86 144 114 144 126 130C138 136 160 112 180 128C178 162 146 182 100 182C54 182 22 162 20 128Z'),cute(100,112,.85),l('M44 146L58 172M76 150L82 178M124 150L118 178M156 146L142 172')],
+ 고래:()=>[l('M96 48Q94 28 76 24M96 48Q98 28 116 24'),T(heart(100,100,60),96,12,.16),f('M14 114C14 72 52 50 94 50C138 50 160 84 168 112C178 104 178 90 170 82C160 72 160 56 176 56C184 56 188 64 190 72C196 66 206 66 206 78C206 94 198 106 190 112C188 148 148 172 96 172C46 172 14 150 14 114Z'),f('M16 126C62 142 122 142 160 128C160 156 132 172 96 172C46 172 18 150 16 126Z'),l('M50 138V160M80 142V170M110 142V170M138 136V160'),Y(50,102,9),E(34,116,8,5),f('M96 118C120 114 138 128 132 144C116 146 100 138 96 118Z')],
+ 도넛:()=>[E(100,100,86,80),f('M100 30C152 30 176 70 170 104C164 128 150 114 142 134C130 156 112 138 98 156C84 164 72 140 58 138C32 132 28 106 30 92C34 54 62 30 100 30Z'),E(100,112,23,19),cute(100,68,1.15),l('M50 84L58 92M150 74L146 86M154 100L144 104M62 120L72 116M128 134L132 126M48 104L56 108M78 44L84 50M128 46L122 52')],
+ 자동차:()=>fc(),버스:()=>bus('곰 토끼 병'.split(' '))});
+/* 앞에서 본 탈것 */
+const lamps=(x,y,r)=>mir(E(100-x,y,r+6),Y(100-x,y,r));
+const fc=(o={})=>[o.back||[],mir(R(32,146,34,38,10)),f('M22 128C22 106 34 100 46 94L56 58C62 40 76 36 100 36C124 36 138 40 144 58L154 94C166 100 178 106 178 128V148C178 162 168 166 156 166H44C32 166 22 162 22 148Z'),f('M56 92L66 62C70 50 78 48 100 48C122 48 130 50 134 62L144 92Q100 102 56 92Z'),
+ (o.in||[]).map((k,i,a)=>T(face(k),100+(i-(a.length-1)/2)*40,74,a.length>1?.25:.3)),lamps(52,122,10),E(100,118,9,6),l('M88 132Q100 142 112 132'),mir(E(74,138,6,4)),R(34,146,132,13,6),R(82,143,36,18,4),o.top||[]];
+const bus=(ks,o={})=>[o.back?T(o.back,100,72,1.15):[],mir(R(38,164,30,24,8)),mir(f('M26 76C10 74 6 86 8 98C10 108 22 108 26 104Z')),R(24,14,152,158,30),R(60,22,80,16,8),R(36,44,128,58,16),ks.filter(k=>AN[k]).map((k,i,a)=>T(face(k),100+(i-(a.length-1)/2)*42,76,.27)),lamps(50,128,10),l('M86 132Q100 146 114 132'),mir(E(74,140,6,4)),R(34,152,132,13,6),o.top||[]];
+const roof={곰귀:()=>T(EAR.round(),100,70,.7),토끼귀:()=>T(EAR.long(),100,70,.7),고양이귀:()=>T(EAR.point(),100,64,.8),
+ 택시:()=>[R(74,20,52,18,6),star(100,29,7)],경광등:()=>[R(66,24,68,13,6),R(74,10,22,16,6),R(104,10,22,16,6)],보드:()=>[E(100,28,70,9),l('M34 28H166')],짐:()=>[R(56,8,40,28,6),R(98,14,48,22,6),l('M76 8V36M98 24H146')],딸기:()=>T(HAT.딸기(),100,42,.62),사다리:()=>[R(40,18,120,16,4),l('M60 18V34M80 18V34M100 18V34M120 18V34M140 18V34')]};
+/* 창문에 동물이 탄 탈것 */
+const WIN={소방차:[157,86,.24],포크레인:[59,86,.26],덤프트럭:[155,88,.22],레미콘:[155,83,.24],트랙터:[128,61,.26],기차:[143,74,.25],구급차:[154,92,.17],헬리콥터:[66,88,.3],트럭:[154,90,.17]};
+const ride=(v,k)=>[A[v](),T(face(k),...WIN[v])];
+const FUN={
+ 딸기차:k=>[T(face(k),104,60,.42),f('M20 128C16 96 40 84 66 88C70 78 142 76 150 86C178 88 194 112 178 140C166 164 40 168 20 128Z'),seeds([44,108],[72,122,10],[104,112],[134,124],[160,108],[88,142],[120,146]),f('M20 112C26 98 36 88 50 88C46 98 52 104 60 106C48 112 36 110 20 112Z'),wheel(56,158,22),wheel(148,158,22)],
+ 당근로켓:k=>[mir(f('M64 120C40 130 30 156 34 176C50 172 64 164 74 156Z')),f('M100 -6C132 30 146 88 134 160Q100 172 66 160C54 88 68 30 100 -6Z'),l('M70 54H92M130 40H112M72 132H94M134 124H116'),E(100,92,30),T(face(k),100,94,.33),f('M72 166C60 190 78 200 86 188C92 210 108 210 114 188C122 200 140 190 128 166Q100 174 72 166Z')],
+ 고래잠수함:k=>[f('M96 56V34H78V20H112V56Z'),A.고래().slice(2).filter((_,i)=>i!=5),E(116,96,24),T(face(k),116,98,.27)],
+ 수박버스:k=>[R(8,52,184,104,44),l('M52 54Q42 100 52 154M98 52Q90 100 98 156M146 54Q156 100 146 154'),k.map((q,i)=>[R(24+i*52,68,46,42,14),T(face(q),47+i*52,92,.24)]),wheel(54,156,22),wheel(146,156,22)],
+ 바나나보트:k=>[k.map((q,i)=>hd(q,{},62+i*44,78,.36)),f('M8 92C20 84 28 92 32 102C60 122 140 122 170 100C172 86 182 80 194 86C192 128 156 160 100 160C44 160 10 130 8 92Z'),l('M30 114Q100 156 172 112'),l('M2 176Q18 164 34 176T66 176T98 176T130 176T162 176T196 176')],
+ 도넛바이크:k=>[T(bd(k),92,66,.6),f('M46 104C80 94 120 116 148 74L160 80C150 118 130 134 84 130C60 130 46 120 46 104Z'),l('M148 78L134 58M126 60L146 54'),[[46,148],[154,148]].map(p=>T(A.도넛(),p[0],p[1],.42))],
+ 구름비행기:k=>[T(face(k),84,64,.42),f('M150 96C164 70 176 56 190 60C190 80 184 100 176 112Z'),f('M14 122C6 100 30 88 46 96C56 84 112 82 124 94C148 88 184 100 182 120C180 142 150 146 130 142C112 152 66 152 52 142C30 146 16 138 14 122Z'),Y(34,114,6),l('M22 126Q30 132 38 126'),f('M84 122C108 116 130 124 134 136C124 158 98 172 84 168C82 152 82 136 84 122Z')],
+ 신발배:k=>[hd(k,{},66,66,.46),f('M20 92H92C98 112 120 116 146 124C182 130 190 142 184 158H28C16 140 16 112 20 92Z'),l('M96 112L112 98M112 118L128 106M128 122L144 112'),R(18,154,170,14,7),star(52,126,14)],
+ 우주선:k=>[f('M52 92C52 44 74 22 100 22C126 22 148 44 148 92Z'),T(face(k),100,74,.42),f('M4 116C4 92 50 84 100 84C150 84 196 92 196 116C196 142 150 150 100 150C50 150 4 142 4 116Z'),[[30,116],[64,128],[100,132],[136,128],[170,116]].map(p=>star(p[0],p[1],9)),mir(l('M58 150L46 176'),E(44,180,7))],
+ 거북버스:k=>[mir(R(46,150,34,32,12)),f('M150 120C158 86 200 90 198 118C196 142 170 144 154 146Z'),Y(178,110,6),l('M178 128Q186 130 190 124'),f('M14 146C14 70 50 40 94 40C138 40 166 70 166 146Z'),k.map((q,i)=>[R(28+i*44,78,38,40,12),T(face(q),47+i*44,100,.2)]),R(6,138,168,20,10)]};
+
+/* ===== 5. 배경 ===== */
+const hill=(y,b=10)=>f(`M-9 ${y}Q50 ${y-b} 100 ${y}T209 ${y}V209H-9Z`);
+const weed=(x,h)=>f(`M${x-6} 209Q${x-18} ${200-h*.5} ${x-4} ${200-h*.7}Q${x-6} ${200-h} ${x+3} ${196-h}Q${x+14} ${200-h*.7} ${x+4} ${200-h*.45}Q${x+14} 190 ${x+8} 209Z`);
+const coral=(x,y,s)=>T(f('M84 190C88 150 70 140 48 120C32 104 44 86 58 98C70 110 78 116 84 116C80 88 66 62 80 50C96 44 98 80 100 104C108 92 116 60 134 62C148 72 128 100 118 124C134 118 146 98 160 108C166 124 124 146 116 190Z'),x,y,s);
+const bub=(...p)=>p.map(q=>E(...q));
+const pine=(x,y,s)=>T([R(90,150,20,40,4),f('M100 58C120 100 140 128 160 150C150 164 134 150 124 158C112 168 90 168 78 158C66 150 50 164 40 150C60 128 80 100 100 58Z'),f('M100 10C112 44 130 70 146 88C136 100 124 88 116 96C106 104 94 104 84 96C76 88 64 100 54 88C70 70 88 44 100 10Z')],x,y,s);
+const tree=(x,y,s)=>T([f('M88 110C90 150 86 176 78 192H122C114 176 110 150 112 110Z'),puff(100,74,50,46,8),E(80,60,8),E(120,84,8)],x,y,s);
+const lolly=(x,y,s)=>T([R(95,90,10,106,4),E(100,54,46),l('M100 54Q112 44 116 58Q110 76 90 72Q70 60 82 38Q102 20 126 38Q140 66 120 86')],x,y,s);
+const mush=(x,y,s)=>T([f('M62 96C66 130 60 160 56 184Q100 198 144 184C140 160 134 130 138 96Z'),T(HAT.버섯(),100,102,1.3),f('M84 186V150Q84 134 100 134Q116 134 116 150V186Z'),D(108,164,3),E(76,128,9),E(126,126,9)],x,y,s);
+const bld=(x,y,w,n)=>[R(x,y,w,209-y,5),Array.from({length:n*2},(_,i)=>R(x+w*(i%2?.58:.18),y+9+(i>>1)*21,w*.24,12,3))];
+const moon=(x,y,s)=>T([f('M122 12A90 90 0 1 0 186 136A74 74 0 0 1 122 12Z'),l('M52 96Q60 104 68 96M78 132Q88 140 96 130')],x,y,s);
+const BG={
+ 바다:()=>[l('M-5 12Q12 2 30 12T64 12T98 12T132 12T166 12T205 12'),weed(14,64),coral(38,164,.42),weed(186,74),coral(164,166,.36),hill(182,8),bub([26,52,6],[36,36,3.5],[176,40,6],[166,26,3.5],[184,58,3]),T(A.불가사리(),66,192,.12),T(A.조개(),140,190,.13)],
+ 우주:()=>[star(22,28,9),star(176,20,7),star(186,124,8),star(14,128,6),star(60,12,5),star(130,10,5),T(A.행성(),166,62,.28),f('M-9 176Q100 142 209 176V209H-9Z'),E(38,186,12,5),E(152,188,14,5),E(96,178,9,3.5)],
+ 하늘:()=>[T(A.해(),24,24,.3),cloud(150,28,.66),cloud(26,96,.5),cloud(178,112,.5),hill(180,9),tree(22,170,.26),tree(178,172,.22)],
+ 농장:()=>[T(A.해(),24,24,.3),cloud(108,22,.5),hill(118,14),T([R(40,84,120,106,6),f('M100 18Q104 18 180 84Q184 96 170 96H30Q16 96 20 84Q96 18 100 18Z'),R(74,126,52,64,4),l('M74 126L126 190M126 126L74 190'),heart(100,72,12)],160,82,.44),hill(150,6),[4,30,56,82,108,134,160,186].map(x=>f(`M${x-1} 158V140Q${x+5} 128 ${x+11} 140V158Z`)),R(-9,144,218,6),flower(14,184,8,5),flower(186,186,8,5)],
+ 도시:()=>[cloud(36,22,.5),cloud(150,16,.45),bld(4,70,30,4),bld(36,44,34,5),bld(74,80,28,3),bld(106,38,32,5),bld(142,64,28,4),bld(172,50,30,5),R(-9,150,218,60),l('M8 182H36M56 182H84M104 182H132M152 182H180')],
+ 성:()=>[T(A.해(),20,22,.26),cloud(56,32,.42),T(A.성(),134,68,.64),hill(128,10),f('M116 126Q92 160 70 209H172Q136 160 146 126Z'),flower(16,150,9,5),flower(34,182,10,6),flower(186,158,9,5),flower(178,188,10,6)],
+ 눈:()=>[snow(22,26,11),snow(70,14,8),snow(128,22,9),snow(180,16,11),snow(186,72,8),snow(12,76,7),pine(22,124,.46),pine(180,122,.5),hill(156,12)],
+ 파티:()=>[l('M-5 8Q50 40 100 12Q150 40 205 8'),[18,42,66,134,158,182].map((x,i)=>{const y=[19,24,22,22,24,19][i];return f(`M${x-9} ${y}H${x+9}L${x} ${y+22}Z`)}),T(ITEM.풍선(),18,82,.36),T(A.풍선(),182,84,.32),R(-9,164,218,50),T(A.선물(),24,174,.24),T(A.선물(),178,176,.22)],
+ 숲:()=>[tree(16,84,.62),tree(62,64,.5),tree(142,64,.52),tree(188,86,.62),hill(134,9),T(A.버섯(),16,172,.2),T(A.버섯(),186,178,.17),flower(44,192,8,5),flower(158,194,8,5)],
+ 밤:()=>[moon(168,34,.3),star(24,24,9),star(70,14,6),star(112,26,7),star(20,78,6),star(186,92,6),star(52,48,4.5),cloud(26,118,.55),cloud(178,128,.5),f('M-9 176C-4 150 30 152 36 164C46 146 82 148 90 164C104 146 136 150 144 164C156 148 196 150 209 172V209H-9Z')],
+ 과자:()=>[cloud(40,24,.55),cloud(158,20,.5),lolly(22,104,.62),lolly(182,96,.66),T(A.아이스크림(),150,84,.36),T(A.컵케이크(),54,102,.34),f('M-9 136C10 124 30 136 44 130C62 122 84 138 104 130C124 122 146 138 164 130C180 124 196 134 209 128V209H-9Z'),T(A.사탕(),18,184,.18),T(A.도넛(),182,186,.17),star(56,196,5),heart(146,196,5)],
+ 버섯:()=>[cloud(100,18,.5),mush(32,88,.62),mush(172,82,.66),mush(108,70,.36),hill(136,8),f('M88 134Q70 168 60 209H150Q136 168 116 134Z'),flower(14,176,9,5),flower(184,172,9,6),T(A.무당벌레(),24,194,.1),flower(172,196,7,5)],
+ 방:()=>[l('M-5 10Q100 44 205 10'),[24,60,100,140,176].map((x,i)=>star(x,[21,29,33,29,21][i],7)),R(128,48,56,62,10),l('M156 48V110M128 79H184'),f('M122 44C122 74 128 100 118 112C112 96 112 60 114 44Z'),f('M190 44C190 74 184 100 194 112C200 96 200 60 198 44Z'),R(110,40,92,8,4),R(14,54,44,38,6),heart(36,73,11),R(-9,138,218,70),E(100,176,92,24),E(100,176,78,17)]};
+let _g=1;const gr=e=>{_g++;return[e].flat(9).map(o=>({...o,g:_g}))};
+const S=(b,...i)=>[gr(BG[b]()).map(o=>({...o,g:0})),i.map(gr)];
+const mandala=(n,a,c)=>{const e=[E(100,100,96)];a.forEach(([t,r,p,q,o=0])=>{
+  if(t=='p')e.push(petals(100,100,r,p,q,n,o));if(t=='c')e.push(E(100,100,r));if(t=='s')e.push(star(100,100,r,n,p));if(t=='u')e.push(puff(100,100,r,r,n,o*Math.PI/180));
+  if(t=='h')e.push(Array.from({length:n},(_,i)=>T(heart(100,100,p),...pol(100,100,r,(i*360/n+o)*Math.PI/180),1,0,i*360/n+o+90)));
+  if(t=='x')e.push(Array.from({length:n},(_,i)=>star(...pol(100,100,r,(i*360/n+o)*Math.PI/180),p)));
+  if(t=='b')e.push(Array.from({length:n},(_,i)=>E(...pol(100,100,r,(i*360/n+o)*Math.PI/180),p)))});return[e,c?T(c,100,100,.4):[]]};
+/* ===== 6. 나이별 도안 50개씩 ===== */
+const nm=s=>s.split(' ').map(k=>[k.replace(/_/g,' '),A[k]]);
+const F_=(k,o)=>()=>face(k,o),H_=(k,o)=>()=>hd(k,o),B_=(k,o)=>()=>bd(k,o),I_=(c,k,o)=>()=>inn(c,k,o),L_=(k,o)=>()=>loaf(k,o),PN=o=>()=>person(o),C_=o=>()=>fc(o);
+const pb=(e,x,y,s,fl)=>T(e,x,y,s,fl);
+const LV=[
+{age:'3세',t:'동글동글 큰 그림',w:14,list:[
+ ['방긋 곰',F_('곰')],['토끼',F_('토끼')],['윙크 고양이',F_('고양이',{eye:'w'})],['강아지',F_('강아지')],['행복한 돼지',F_('돼지',{eye:'h'})],['판다',F_('판다')],['우파루파',F_('우파루파')],['귤 얹은 카피바라',F_('카피바라')],['개구리',F_('개구리')],['졸린 코알라',F_('코알라',{eye:'s'})],['아기 공룡',F_('공룡')],['햄스터',F_('햄스터')],['딸기 모자 곰',F_('곰',{hood:'딸기'})],['꽃이 된 토끼',F_('토끼',{hood:'꽃'})],
+ ...nm('푸딩 식빵 달걀프라이 아보카도 주먹밥 붕어빵 탕후루 마카롱 솜사탕 딸기우유 만두 복숭아 딸기 수박 버섯 아이스크림 컵케이크 도넛 별똥별 하트 해 비구름 무지개 꽃 선인장 튤립 유령 찻주전자 진주조개 고래 문어 병아리 펭귄 달팽이 애벌레'),['꼬마 자동차',C_()]]},
+{age:'4세',t:'꼭 안은 친구, 쏙 들어간 친구',w:11.5,list:[
+ ['꿀단지 곰',B_('곰',{i:'꿀'})],['당근 안은 토끼',B_('토끼',{i:'당근',is:.36})],['붕어빵 고양이',B_('고양이',{i:'생선',is:.36})],['하트 강아지',B_('강아지',{i:'하트'})],['도넛 돼지',B_('돼지',{i:'도넛'})],['대나무 판다',B_('판다',{i:'대나무',is:.36})],['인형 안은 코알라',B_('코알라',{i:'인형',eye:'s'})],['별을 딴 여우',B_('여우',{i:'별',is:.3})],['도토리 다람쥐',B_('다람쥐',{i:'도토리'})],['해바라기 햄스터',B_('햄스터',{i:'해바라기'})],['조개 줍는 수달',B_('수달',{i:'조개'})],['귤 부자 카피바라',B_('카피바라',{i:'귤',is:.3})],['버블티 레서판다',B_('레서판다',{i:'컵',is:.36})],['수박 먹는 우파루파',B_('우파루파',{i:'수박'})],['딸기 고슴도치',B_('고슴도치',{i:'딸기'})],['선물 든 양',B_('양',{i:'선물'})],
+ ['공룡 옷 입은 고양이',B_('고양이',{hood:'공룡'})],['꿀벌 옷 입은 곰',B_('곰',{hood:'꿀벌'})],['개구리 옷 입은 토끼',B_('토끼',{hood:'개구리'})],['상어 옷 입은 강아지',B_('강아지',{hood:'상어'})],['토끼 옷 입은 판다',B_('판다',{hood:'토끼'})],['딸기 옷 입은 햄스터',B_('햄스터',{hood:'딸기'})],['병아리 옷 입은 돼지',B_('돼지',{hood:'병아리',eye:'h'})],['유니콘 옷 입은 여우',B_('여우',{hood:'유니콘'})],['버섯 모자 고양이',B_('고양이',{hood:'버섯',eye:'h'})],['호박 옷 입은 카피바라',B_('카피바라',{hood:'호박'})],
+ ['찻잔 속 토끼',I_('찻잔','토끼')],['달걀 속 아기 공룡',I_('달걀','공룡')],['화분 속 고양이',I_('화분','고양이',{hood:'꽃'})],['선물상자 강아지',I_('선물상자','강아지')],['컵케이크 햄스터',I_('컵케이크','햄스터',{eye:'h'})],['도넛 튜브 돼지',I_('도넛튜브','돼지')],['양말 속 곰',I_('양말','곰',{eye:'w'})],['목욕하는 카피바라',I_('욕조','카피바라')],['병아리가 된 여우',I_('바구니','여우',{hood:'병아리'})],['구름 탄 양',I_('구름','양',{eye:'s'})],
+ ['곰 택시',C_({top:roof.택시(),back:roof.곰귀(),in:['곰']})],['토끼 자동차',C_({back:roof.토끼귀(),in:['토끼']})],['고양이 경찰차',C_({top:roof.경광등(),in:['고양이']})],['서핑 가는 수달',C_({top:roof.보드(),in:['수달']})],['캠핑 가는 두 친구',C_({top:roof.짐(),in:['여우','곰']})],['딸기 자동차',C_({top:roof.딸기(),in:['햄스터']})],['고양이 버스',()=>bus(['고양이','강아지','토끼'],{back:roof.고양이귀()})],['곰 유치원 버스',()=>bus(['돼지','곰','판다'],{back:roof.곰귀()})],
+ ['딸기 공주',PN({d:'딸기',hat:'딸기'})],['꼬마 왕자',PN({hair:'짧은',d:'바지',hat:'왕관',cape:1})],['구름 공주',PN({hair:'곱슬',d:'구름',hat:'리본'})],['아기 인어',PN({d:'인어',hat:'조개'})],['꽃잎 요정',PN({hair:'올림',d:'튤립',wing:1})],['토끼 귀 공주',PN({hair:'단발',b:'b',hat:'귀'})]]},
+{age:'5세',t:'공주, 요정, 신기한 탈것',w:9.5,list:[
+ ['달빛 공주',PN({hat:'달',d:'풍성',i:'봉'})],['별빛 공주',PN({hair:'당고',hat:'별',i:'봉',b:'b'})],['눈꽃 공주',PN({hair:'땋은',cape:1,hat:'왕관',i:'눈꽃'})],['버섯 요정',PN({hair:'양갈래',hat:'버섯',d:'튤립',wing:1})],['튤립 공주',PN({hair:'단발',d:'튤립',hat:'꽃관',i:'꽃'})],['딸기 요정',PN({hair:'양갈래',d:'딸기',hat:'딸기',wing:1,i:'막대사탕'})],['잠자는 공주',PN({eye:'s',hat:'왕관',d:'풍성'})],['진주 인어',PN({hair:'곱슬',d:'인어',hat:'조개',i:'풍선'})],['발레리나',PN({hair:'올림',d:'발레',eye:'h'})],['꼬마 마법사',PN({hair:'양갈래',d:'로브',hat:'마녀',i:'봉'})],['꼬마 요리사',PN({hair:'곱슬',d:'바지',hat:'요리사',i:'국자'})],['꼬마 소방관',PN({hair:'짧은',d:'바지',hat:'소방'})],['꼬마 경찰관',PN({hair:'단발',b:'b',d:'바지',hat:'경찰'})],['꼬마 우주인',PN({hair:'없음',d:'우주',hel:1})],['꼬마 해적',PN({hair:'짧은',d:'바지',hat:'해적',i:'등불'})],['산타 할아버지',PN({hair:'없음',d:'바지',hat:'산타',beard:1,eye:'h'})],
+ ['딸기 자동차 곰',()=>FUN.딸기차('곰')],['당근 로켓 토끼',()=>FUN.당근로켓('토끼')],['고래 잠수함',()=>FUN.고래잠수함('고양이')],['수박 버스',()=>FUN.수박버스(['돼지','판다','개구리'])],['바나나 보트',()=>FUN.바나나보트(['원숭이','곰','토끼'])],['도넛 바이크',()=>FUN.도넛바이크('강아지')],['구름 비행기',()=>FUN.구름비행기('양')],['운동화 배',()=>FUN.신발배('햄스터')],['별 우주선',()=>FUN.우주선('우파루파')],['거북이 버스',()=>FUN.거북버스(['고양이','곰','여우'])],
+ ['소방차 호랑이',()=>ride('소방차','호랑이')],['포크레인 곰',()=>ride('포크레인','곰')],['덤프트럭 돼지',()=>ride('덤프트럭','돼지')],['레미콘 판다',()=>ride('레미콘','판다')],['트랙터 여우',()=>ride('트랙터','여우')],['기차 운전사 고양이',()=>ride('기차','고양이')],['헬리콥터 강아지',()=>ride('헬리콥터','강아지')],
+ ['낮잠 자는 고양이',L_('고양이')],['낮잠 자는 여우',L_('여우',{bk:1})],['공룡 잠옷 토끼',L_('토끼',{hood:'공룡'})],['꿈꾸는 강아지',L_('강아지',{bk:1})],
+ ['트리케라톱스',B_('트리케라',{i:'꽃'})],['초보 티라노',B_('공룡',{i:'아이스',is:.36})],['날고 싶은 아기 용',B_('아기용',{wing:1})],['요술 유니콘',B_('유니콘',{wing:1})],
+ ['종이배 탄 개구리',I_('종이배','개구리',{eye:'h'})],['수박 속 돼지',I_('수박','돼지')],['스노볼 속 곰',I_('스노볼','곰',{hood:'토끼'})],['로켓 탄 햄스터',I_('로켓','햄스터')],['우산 쓴 우파루파',B_('우파루파',{up:'우산',eye:'h'})],['풍선 든 카피바라',B_('카피바라',{up:'풍선'})],['등불 든 고슴도치',B_('고슴도치',{up:'등불'})],['왕이 된 사자',B_('사자',{hat:'왕관',up:'봉'})],['목도리 레서판다',B_('레서판다',{scarf:1,up:'막대사탕'})]]},
+{age:'6세',t:'이야기가 있는 장면',w:7.6,list:[
+ ['고래와 아기 문어',()=>S('바다',pb(A.고래(),92,88,.62),pb(A.문어(),160,150,.24))],['인어와 바다 친구',()=>S('바다',pb(person({d:'인어',hat:'조개'}),84,104,.78),pb(A.해마(),156,96,.34))],['고래 잠수함 탐험',()=>S('바다',pb(FUN.고래잠수함('곰'),96,96,.66))],['문어 요리사',()=>S('바다',pb([A.문어(),T(HAT.요리사(),100,6,.7)],100,104,.62),pb(A.컵케이크(),36,150,.24),pb(A.도넛(),164,146,.22))],['상어 옷 입은 고양이',()=>S('바다',pb(bd('고양이',{hood:'상어'}),84,106,.66),pb(A.상어(),156,64,.34))],['튜브 탄 돼지',()=>S('바다',pb(inn('도넛튜브','돼지'),98,86,.62),pb(A.게(),142,164,.26))],['우파루파 가족',()=>S('바다',pb(bd('우파루파'),70,106,.58),pb(bd('우파루파',{eye:'h'}),140,132,.4))],['진주를 찾았다',()=>S('바다',pb(bd('수달',{up:'하트'}),66,96,.58),pb(A.진주조개(),142,150,.4))],
+ ['당근 로켓 발사',()=>S('우주',pb(FUN.당근로켓('토끼'),86,96,.72))],['꼬마 우주인의 달나라',()=>S('우주',pb(person({hair:'없음',d:'우주',hel:1}),76,112,.72),pb(bd('햄스터'),140,150,.34))],['별 우주선 여행',()=>S('우주',pb(FUN.우주선('고양이'),88,96,.72))],['우주에 간 카피바라',()=>S('우주',pb(bd('카피바라',{up:'별'}),88,112,.7))],['외계인과 인사',()=>S('우주',pb(alien(),52,122,.42),pb(bd('강아지',{up:'하트'}),128,126,.52,1))],['달에서 피크닉',()=>S('우주',pb(bd('토끼',{i:'당근'}),58,118,.52),pb(bd('곰',{i:'꿀'}),124,124,.52))],
+ ['열기구 여행',()=>S('하늘',pb([A.열기구(),T(face('곰'),82,150,.2),T(face('토끼'),120,150,.2)],96,92,.74))],['구름 비행기',()=>S('하늘',pb(FUN.구름비행기('양'),98,96,.74))],['무지개 미끄럼틀',()=>S('하늘',pb(A.무지개(),100,110,.8),pb(hd('햄스터',{eye:'h'}),62,74,.3),pb(hd('여우',{eye:'h'}),134,70,.3))],['하늘 나는 유니콘',()=>S('하늘',pb(bd('유니콘',{wing:1}),100,104,.74))],['비 오는 날 산책',()=>S('하늘',pb(bd('개구리',{up:'우산',eye:'h'}),84,120,.62),pb(A.달팽이(),158,166,.24))],['풍선 날리는 날',()=>S('하늘',pb(bd('고양이',{up:'풍선'}),70,122,.6),pb(bd('강아지',{up:'풍선'}),134,126,.54))],
+ ['농장의 아침',()=>S('농장',pb(bd('젖소',{i:'꽃'}),60,132,.52),pb(A.닭(),130,150,.36))],['트랙터 타는 여우',()=>S('농장',pb(ride('트랙터','여우'),84,134,.64))],['양털 구름 목장',()=>S('농장',pb(bd('양',{eye:'h'}),54,136,.46),pb(bd('알파카'),112,140,.48))],['딸기밭 곰 농부',()=>S('농장',pb(bd('곰',{hat:'밀짚',i:'딸기'}),64,130,.56),pb(A.딸기(),124,168,.26),pb(A.딸기(),154,164,.22))],['호박밭 고슴도치',()=>S('농장',pb(bd('고슴도치',{hood:'호박'}),66,132,.54),pb([l('M100 60Q100 30 118 24'),E(100,114,78,54),E(100,114,48,54),E(100,114,18,54)],140,166,.34))],['해바라기 햄스터',()=>S('농장',pb(bd('햄스터',{i:'해바라기'}),70,136,.54),pb(A.해바라기(),136,134,.46))],
+ ['출동 소방차',()=>S('도시',pb(ride('소방차','호랑이'),98,136,.74))],['고양이 버스 정류장',()=>S('도시',pb(bus(['고양이','토끼','곰'],{back:roof.고양이귀()}),82,118,.66),pb(bd('판다'),160,146,.38))],['공사장 친구들',()=>S('도시',pb(ride('포크레인','곰'),90,128,.74))],['수박 버스 타고',()=>S('도시',pb(FUN.수박버스(['강아지','여우','양']),100,126,.76))],['택시 부르는 토끼',()=>S('도시',pb(fc({top:roof.택시(),in:['곰']}),74,132,.56),pb(bd('토끼',{up:'하트'}),158,136,.44,1))],['거대 공룡이 나타났다',()=>S('도시',pb(bd('공룡',{eye:'h'}),98,102,.8))],
+ ['딸기 공주의 성',()=>S('성',pb(person({d:'딸기',hat:'딸기'}),64,130,.6))],['꼬마 왕자와 아기 용',()=>S('성',pb(person({hair:'짧은',d:'바지',cape:1,hat:'왕관'}),46,138,.5),pb(bd('아기용',{wing:1}),110,146,.46))],['유니콘과 산책',()=>S('성',pb(bd('유니콘',{wing:1}),62,134,.58))],['꽃밭의 요정',()=>S('성',pb(person({hair:'올림',d:'튤립',wing:1,i:'꽃'}),62,132,.58))],
+ ['버섯 마을 이웃',()=>S('버섯',pb(bd('고슴도치',{i:'도토리'}),62,144,.46),pb(bd('다람쥐',{up:'꽃'}),134,146,.46))],['버섯 요정의 집',()=>S('버섯',pb(person({hair:'양갈래',hat:'버섯',d:'튤립',wing:1}),102,128,.62))],['숲속 단짝 친구',()=>S('숲',pb(bd('곰',{eye:'h'}),62,128,.54),pb(bd('여우',{eye:'w'}),134,130,.54))],['숲속 낮잠',()=>S('숲',pb(loaf('레서판다',{bk:1}),100,136,.7))],
+ ['과자 나라 소풍',()=>S('과자',pb(bd('돼지',{i:'도넛'}),68,142,.48),pb(bd('토끼',{i:'아이스'}),132,144,.48))],['푸딩 산의 고양이',()=>S('과자',pb([A.푸딩(),T(hd('고양이',{eye:'h'}),100,20,.5)],100,142,.52))],
+ ['구름 위의 꿈',()=>S('밤',pb(loaf('양'),100,112,.72))],['달님 안녕',()=>S('밤',pb(bd('토끼',{eye:'s',i:'별'}),62,122,.56),pb(bd('곰',{eye:'s'}),130,128,.52))],
+ ['코코아 마시는 날',()=>S('방',pb(inn('찻잔','토끼'),64,134,.5),pb(inn('찻잔','곰'),140,146,.46))],['인형 놀이방',()=>S('방',pb(bd('고양이',{hood:'공룡'}),60,132,.52),pb(bd('곰'),124,156,.36),pb(bd('판다'),166,154,.3))],
+ ['눈사람과 펭귄',()=>S('눈',pb(A.눈사람(),78,112,.7),pb(A.펭귄(),142,146,.4))],['산타와 선물',()=>S('눈',pb(person({hair:'없음',d:'바지',hat:'산타',beard:1,eye:'h'}),76,118,.66),pb(bd('사슴',{scarf:1}),142,142,.44))],
+ ['생일 축하해',()=>S('파티',pb(bd('곰',{hat:'파티',eye:'h'}),60,112,.52),pb(A.케이크(),134,134,.4))],['공주들의 파티',()=>S('파티',pb(person({d:'풍성',hat:'왕관'}),66,112,.56),pb(person({hair:'당고',b:'b',hat:'별',d:'구름'}),134,112,.56))]]},
+{age:'7세+',t:'섬세한 무늬와 큰 장면',w:5.8,list:[
+ ['고양이 꽃 만다라',()=>mandala(8,[['p',74,21,15],['p',62,24,16,22.5],['c',52],['b',88,4,0,22.5]],face('고양이'))],['곰 별 만다라',()=>mandala(10,[['s',93,.76],['c',72],['x',62,8,0,-90],['c',51],['u',46]],face('곰'))],['토끼 하트 만다라',()=>mandala(8,[['h',76,13],['b',82,5,0,22.5],['c',60],['p',52,8,8,22.5],['c',44]],face('토끼'))],['꽃 만다라',()=>mandala(8,[['p',74,20,14],['p',58,22,15,22.5],['c',48],['h',37,8,0],['c',26],['p',15,10,6],['c',7],['b',88,4,0,22.5]])],['별 만다라',()=>mandala(12,[['s',94,.8],['c',74],['x',65,7,0,15],['c',55],['s',53,.7],['c',36],['p',25,9,6],['c',14]])],['우파루파 만다라',()=>mandala(9,[['u',80],['p',68,13,10],['c',56],['s',56,.8]],face('우파루파',{eye:'h'}))],['눈꽃 만다라',()=>mandala(6,[['s',94,.5],['p',66,24,9],['x',74,9,0,30],['c',42],['s',40,.6],['p',14,10,6],['c',6]])],['하트 만다라',()=>mandala(6,[['h',72,18],['x',80,8,0,30],['c',52],['h',36,12,0,30],['c',22],['p',12,9,6],['c',5]])],
+ ['무늬 나비',()=>pt(A.나비(),{0:1,1:2,4:1,5:2})],['무늬 고래',()=>pt(A.고래(),{2:1,3:3})],['무늬 거북이',()=>pt(A.거북이(),{0:2,1:3,2:3,4:1,6:4})],['무늬 부엉이',()=>pt(A.부엉이(),{0:1,1:3,2:3,12:2})],['무늬 달걀',()=>pt(A.달걀(),{0:4})],['무늬 성',()=>pt(A.성(),{0:4,1:4,2:4,3:1,4:1,7:1})],['무늬 드레스',()=>pt(A.드레스(),{0:2,1:2,2:4,3:1,4:2})],['무늬 찻주전자',()=>pt(A.찻주전자(),{0:3,1:3,2:2,3:1})],
+ ['바닷속 티파티',()=>S('바다',pb(person({d:'인어',hat:'조개'}),44,92,.5),pb(A.문어(),104,104,.38),pb(person({hair:'곱슬',d:'인어',hat:'왕관'}),160,96,.5,1),pb(A.찻주전자(),84,164,.24),pb(A.게(),132,164,.26))],['고래 마을',()=>S('바다',pb(A.고래(),66,58,.46),pb(FUN.고래잠수함('토끼'),142,92,.42,0),pb(A.거북이(),56,128,.38),pb(A.해파리(),104,132,.28),pb(A.게(),134,162,.26))],['바다 유치원',()=>S('바다',pb(bd('수달',{i:'조개'}),44,84,.44),pb(bd('우파루파'),104,100,.46),pb(bd('강아지',{hood:'상어'}),160,92,.44),pb(A.진주조개(),76,160,.28),pb(A.해마(),134,154,.26))],['뗏목 모험',()=>S('바다',pb(FUN.바나나보트(['고양이','돼지','개구리']),98,74,.66),pb(A.돌고래(),54,140,.36),pb(A.상어(),142,144,.34))],
+ ['우주 정거장',()=>S('우주',pb(FUN.당근로켓('햄스터'),38,88,.44),pb(FUN.우주선('우파루파'),112,50,.42),pb(person({hair:'없음',d:'우주',hel:1}),92,136,.46),pb(A.로봇(),154,138,.36))],['별 줍는 친구들',()=>S('우주',pb(bd('토끼',{i:'별'}),40,126,.46),pb(bd('여우',{up:'별'}),96,116,.5),pb(bd('카피바라',{i:'별'}),156,132,.44))],['외계인 학교',()=>S('우주',pb(FUN.우주선('고양이'),76,46,.44),pb(alien(),34,132,.34),pb(bd('공룡',{i:'책'}),94,134,.46),pb(alien(),150,134,.34))],
+ ['공룡 유치원',()=>S('숲',pb(bd('공룡',{i:'책'}),42,120,.46),pb(bd('트리케라',{i:'꽃'}),102,126,.48),pb(bd('아기용',{wing:1}),160,120,.44),pb(inn('달걀','공룡',{eye:'s'}),74,176,.2))],['공룡 옷 파티',()=>S('파티',pb(bd('고양이',{hood:'공룡'}),44,112,.46),pb(bd('공룡',{hat:'파티'}),100,118,.48),pb(bd('강아지',{hood:'공룡',eye:'h'}),156,112,.46))],['아기 용의 비행',()=>S('성',pb(bd('아기용',{wing:1,eye:'h'}),44,104,.5),pb(person({hair:'땋은',cape:1,hat:'왕관'}),86,150,.42),pb(bd('유니콘'),146,154,.36))],
+ ['붐비는 사거리',()=>S('도시',pb(fc({top:roof.택시(),in:['곰']}),38,128,.38),pb(bus(['고양이','토끼'],{back:roof.고양이귀()}),100,124,.48),pb(fc({top:roof.경광등(),in:['강아지']}),162,130,.38),pb(bd('판다',{up:'우산'}),40,178,.22),pb(A.오토바이(),130,182,.24))],['공사장 하루',()=>S('도시',pb(ride('포크레인','곰'),50,118,.5),pb(ride('덤프트럭','돼지'),146,130,.44),pb(ride('레미콘','판다'),96,176,.36))],['구조대 출동',()=>S('도시',pb(ride('소방차','호랑이'),54,120,.48),pb(ride('헬리콥터','강아지'),140,40,.4),pb(ride('구급차','토끼'),146,132,.44),pb(person({hair:'짧은',d:'바지',hat:'소방'}),76,170,.32),pb(person({hair:'단발',d:'바지',hat:'경찰'}),118,172,.32))],['이상한 탈것 대회',()=>S('도시',pb(FUN.딸기차('곰'),50,116,.46),pb(FUN.도넛바이크('강아지'),146,114,.46),pb(FUN.신발배('햄스터'),60,170,.4),pb(FUN.거북버스(['여우','양','곰']),146,172,.4))],
+ ['무지개 공주 셋',()=>S('성',pb(person({hair:'당고',hat:'별',d:'구름'}),40,142,.44),pb(person({hat:'왕관',d:'풍성'}),96,144,.46),pb(person({hair:'단발',d:'튤립',hat:'귀'}),152,148,.44))],['공주와 유니콘',()=>S('성',pb(bd('유니콘',{wing:1}),48,130,.5),pb(person({hair:'양갈래',d:'풍성',hat:'꽃관'}),112,142,.52))],['마법 학교',()=>S('밤',pb(person({hair:'긴',d:'로브',hat:'마녀',i:'봉'}),44,122,.5),pb(bd('고양이',{hat:'마녀',up:'봉'}),102,134,.46),pb(person({hair:'짧은',d:'로브',hat:'마녀',i:'책'}),154,126,.5))],['별빛 무도회',()=>S('파티',pb(person({hat:'달',d:'풍성'}),46,112,.5),pb(person({hair:'짧은',d:'바지',cape:1,hat:'왕관'}),100,114,.5),pb(person({hair:'땋은',hat:'왕관',i:'눈꽃'}),154,112,.5))],
+ ['버섯 마을 축제',()=>S('버섯',pb(person({hair:'단발',hat:'버섯',d:'튤립',wing:1}),40,136,.46),pb(bd('고슴도치',{up:'등불'}),98,146,.44),pb(bd('레서판다',{i:'컵'}),154,146,.44))],['숲속 찻집',()=>S('버섯',pb(inn('찻잔','토끼'),44,144,.42),pb(A.찻주전자(),100,146,.36),pb(inn('찻잔','다람쥐'),156,146,.42),pb(A.마카롱(),76,186,.16),pb(A.컵케이크(),124,184,.18))],['숲속 도서관',()=>S('숲',pb(bd('여우',{i:'책'}),42,126,.46),pb(bd('곰',{i:'책',eye:'s'}),102,132,.48),pb(bd('토끼',{i:'책'}),160,126,.44))],['캠핑 온 친구들',()=>S('밤',pb([f('M100 30L186 180H14Z'),f('M100 30L132 180H68Z'),l('M100 30V180'),star(48,150,8)],50,118,.44),pb(bd('곰',{i:'컵'}),112,132,.44),pb(bd('수달',{up:'막대사탕'}),162,134,.42))],
+ ['과자 나라 퍼레이드',()=>S('과자',pb(FUN.딸기차('곰'),46,140,.42),pb(FUN.도넛바이크('토끼'),108,150,.4),pb(FUN.딸기차('햄스터'),164,146,.36))],['디저트 가게',()=>S('방',pb(bd('돼지',{hat:'요리사',i:'도넛'}),44,120,.46),pb(A.푸딩(),102,146,.34),pb(bd('고양이',{hat:'요리사',i:'아이스'}),158,126,.44),pb(A.마카롱(),72,182,.18),pb(A.컵케이크(),130,180,.2))],['잠옷 파티',()=>S('방',pb(bd('토끼',{hood:'개구리'}),42,122,.44),pb(bd('판다',{hood:'토끼'}),100,130,.46),pb(bd('햄스터',{hood:'딸기'}),158,122,.44),pb(A.컵케이크(),72,184,.16),pb(A.마카롱(),128,184,.16))],
+ ['산타 마을',()=>S('눈',pb(A.트리(),42,106,.52),pb(person({hair:'없음',d:'바지',hat:'산타',beard:1,eye:'h'}),98,128,.52),pb(bd('사슴',{scarf:1,i:'선물'}),154,136,.46))],['겨울 놀이터',()=>S('눈',pb(A.눈사람(),46,114,.52),pb(bd('레서판다',{scarf:1}),102,134,.46),pb(bd('토끼',{hood:'눈토끼'}),156,132,.46),pb(A.펭귄(),76,178,.2))],['크리스마스 밤',()=>S('방',pb(A.트리(),44,108,.54),pb(inn('양말','곰'),104,142,.42),pb(inn('선물상자','강아지'),160,146,.4))],['스노볼 마을',()=>S('눈',pb(inn('스노볼','토끼',{scarf:1}),58,124,.56),pb(inn('스노볼','곰',{hat:'산타'}),140,130,.54))],
+ ['온천 여행',()=>S('눈',pb(inn('욕조','카피바라'),58,128,.52),pb(inn('욕조','수달',{eye:'h'}),142,134,.48),pb(bd('판다',{hood:'눈토끼'}),100,178,.26))],['달나라 토끼 떡집',()=>S('밤',pb(bd('토끼',{hat:'요리사',up:'국자'}),42,122,.46),pb(A.만두(),100,146,.36),pb(bd('토끼',{eye:'h',i:'복숭아'}),156,126,.46))],
+ ['동물 음악회',()=>S('파티',pb(bd('사자',{hat:'왕관',up:'봉'}),44,112,.46),pb(bd('개구리',{eye:'h'}),100,122,.48),pb(bd('코끼리',{up:'꽃'}),156,112,.46))],['하늘 여행',()=>S('하늘',pb(A.열기구(),48,92,.46),pb(FUN.구름비행기('고양이'),134,70,.46),pb(ride('헬리콥터','강아지'),124,136,.4))],['꽃밭 소풍',()=>S('하늘',pb(A.해바라기(),30,128,.44),pb(bd('곰',{hood:'꿀벌'}),84,126,.5),pb(A.튤립(),128,148,.36),pb(bd('토끼',{hood:'꽃'}),166,128,.42),pb(A.나비(),124,68,.26))]]}];
+/* 한 장짜리 그림(3~5세)은 종이에 꼭 맞게 자동으로 키우거나 줄임 */
+const _svg=document.createElementNS('http://www.w3.org/2000/svg','svg'),_p=document.createElementNS('http://www.w3.org/2000/svg','path');
+_svg.style.cssText='position:absolute;width:0;height:0;visibility:hidden';_svg.append(_p);document.body.append(_svg);
+const fit=es=>{let a=1e9,b=1e9,c=-1e9,d=-1e9;
+  for(const e of es){_p.setAttribute('d',e.d);const q=_p.getBBox(),m=e.m||[1,0,0,1,0,0];
+    for(const [x,y] of [[q.x,q.y],[q.x+q.width,q.y],[q.x,q.y+q.height],[q.x+q.width,q.y+q.height]]){
+      const X=m[0]*x+m[2]*y+m[4],Y=m[1]*x+m[3]*y+m[5];a=Math.min(a,X);c=Math.max(c,X);b=Math.min(b,Y);d=Math.max(d,Y)}}
+  const s=Math.min(180/(c-a),180/(d-b),1.35);return MM(es,[s,0,0,s,100-s*(a+c)/2,100-s*(b+d)/2])};
+const _c={};
+const elems=(lv,i)=>_c[lv+'-'+i]||(_c[lv+'-'+i]=(e=>lv<3?fit(e):e)(LV[lv].list[i][1]().flat(9)));
+
+/* ===== 7. 도안을 캔버스에 그리기 ===== */
+const PAT=[,c=>{for(let y=-14;y<214;y+=13)for(let x=-14+(y/13&1?11:0);x<214;x+=22){c.moveTo(x-11,y);c.arc(x,y,11,Math.PI,0,true)}},
+ c=>{for(let y=6;y<204;y+=17)for(let x=6+((y-6)/17&1?8:0);x<204;x+=17){c.moveTo(x+4.5,y);c.arc(x,y,4.5,0,7)}},
+ c=>{for(let y=4;y<214;y+=13){c.moveTo(-9,y);for(let x=-9;x<209;x+=16)c.quadraticCurveTo(x+4,y-7,x+8,y),c.quadraticCurveTo(x+12,y+7,x+16,y)}},
+ c=>{for(let i=-200;i<210;i+=19){c.moveTo(i,-5);c.lineTo(i+210,205);c.moveTo(i+200,-5);c.lineTo(i-10,205)}}];
+function drawArt(c,size,es,o={}){
+  const z=size/200,W=o.w,n=o.upto??es.length,from=o.from??0,ink=o.color||'#3a2740';let q=0;
+  const put=(e,fn)=>{const m=e.m||[1,0,0,1,0,0];c.save();c.setTransform(z*m[0],z*m[1],z*m[2],z*m[3],z*m[4],z*m[5]);fn(e._p||(e._p=new Path2D(e.d)),z*Math.hypot(m[0],m[1]));c.restore()};
+  c.lineJoin=c.lineCap='round';c.strokeStyle=c.fillStyle=ink;
+  for(let a=0,b;a<es.length;a=b){
+    for(b=a;b<es.length&&es[b].g===es[a].g;)b++;
+    const G=es.slice(a,b),big=es[a].g!==0&&!o.dash&&o.upto==null;
+    /* 바깥 테두리는 도톰하게, 안쪽 선은 가늘게 */
+    if(big)for(const e of G)if(e.k=='f')put(e,(p,s)=>{c.lineWidth=W*1.95/s;c.stroke(p)});
+    G.forEach((e,j)=>put(e,(p,s)=>{const i=a+j,on=i<n&&i>=from,r=s/z,w=W*(r<.3?.62:r<.5?.72:.84);
+      if(e.k=='f'||e.k=='h'){c.globalCompositeOperation='destination-out';c.fill(p);c.globalCompositeOperation='source-over';
+        if(o.fill&&(e.k=='f'||on)){c.fillStyle=e.k=='h'?'#fff':o.fill[q++%o.fill.length];c.fill(p);c.fillStyle=ink}}
+      if(!on||e.k=='h')return;c.lineWidth=w/s;if(o.dash)c.setLineDash(o.dash.map(v=>v/s));
+      if(e.k=='d'&&!o.dash)c.fill(p);else c.stroke(p);
+      if(e.p&&!o.dash){c.save();c.clip(p);c.lineWidth*=.7;c.beginPath();PAT[e.p](c);c.stroke();c.restore()}}))}
+}
+
+/* ===== 8. 색, 펜, 스티커 ===== */
+const RB=['#ff3b4e','#ff8a1f','#ffd91f','#35c759','#1fa2ff','#5b5bff','#b44dff'];
+const COLORS={
+ 기본:'#ff3b4e #ff7a1f #ffb81f #ffe21f #b8e01f #35c759 #0d9b5c #1fc7c1 #38b6ff #1f6dff #4b3fe0 #8e44ff #d14dff #ff4fb4 #ff8fa8 #ffc9a3 #e8a06a #b86b36 #7a4426 #4a2c20 #ffffff #c9ccd6 #7d8296 #2b2342'.split(' ').map(c=>({k:'c',c})),
+ 반짝이:'#ffc421 #c4cad8 #ff4f7d #ff8a3d #ffe14a #4bd37b #25cfc4 #46a8ff #5a63ff #a05cff #ff62cf #3a3358'.split(' ').map(c=>({k:'g',c})),
+ 무지개:[RB,['#ffb3c0','#ffd9a8','#fff3a6','#bdf0c2','#b0e0ff','#d6c4ff'],['#ff3b6b','#ff8a3d','#ffd84a'],['#1238a8','#1f8fff','#35e0d8'],['#0d8a4f','#7ed957','#f2e85c'],['#ff62cf','#a05cff','#46c8ff']].flatMap(s=>[{k:'r',s},{k:'r',s,g:1}]),
+ 파스텔:'#ffc2cc #ffd3b5 #ffe6a8 #fff7b8 #d9f2b4 #b9ecc8 #b5ebe6 #bfe3ff #c3ccff #dcc8ff #f5c6f2 #f3e3d3'.split(' ').map(c=>({k:'c',c}))};
+const STICK='⭐ ❤️ 🌈 🦄 👑 🎀 💎 🌸 🌻 🦋 🐞 🐝 🐶 🐱 🐰 🐻 🐼 🦊 🦁 🐯 🐸 🐵 🐷 🐥 🐧 🐳 🐬 🐙 🦖 🦕 🚗 🚒 🚓 🚌 🚂 🚀 ✈️ 🚁 🍓 🍎 🍉 🍦 🍭 🍩 🎂 🎈 🎁 🎄 ⛄ 🎅 ⚽ 🎵 ☀️ 🌙 ☁️ ❄️ 👸 🧚 🧜‍♀️ 😀 😍 😎 👍 🏰'.split(' ');
+const PENS=[['crayon','크레용',c=>`<path d="M9 14H25V40H9Z" fill="${c}"/><path d="M12 14L15 4H19L22 14Z" fill="${c}"/><path d="M9 20H25M9 34H25" stroke="#0004" stroke-width="3"/>`],
+ ['pencil','색연필',c=>`<path d="M11 15H23V40H11Z" fill="${c}"/><path d="M11 15L17 2L23 15Z" fill="#ffe1b8"/><path d="M14.6 7L17 2L19.4 7Z" fill="${c}"/><path d="M15 15V40M19 15V40" stroke="#0002" stroke-width="1.5"/>`],
+ ['marker','사인펜',c=>`<path d="M14 4H20V12H14Z" fill="${c}"/><path d="M10 11H24V18H10Z" fill="#444060"/><path d="M8 18H26V40H8Z" fill="${c}"/><path d="M8 27H26" stroke="#fff" stroke-width="4"/>`],
+ ['brush','붓',c=>`<path d="M11 16Q9 8 18 1Q25 8 23 16Z" fill="${c}"/><path d="M11 16H23V23H11Z" fill="#b9bfd0"/><path d="M12 23H22L20 40H14Z" fill="#c9793a"/>`],
+ ['hi','형광펜',c=>`<path d="M12 10L22 5V14H12Z" fill="${c}"/><path d="M9 14H25L27 22V40H7V22Z" fill="${c}" opacity=".55"/><path d="M7 28H27V34H7Z" fill="#fff"/>`],
+ ['spray','스프레이',c=>`<path d="M13 8H21V14H13Z" fill="#444060"/><path d="M8 18Q8 14 12 14H22Q26 14 26 18V40H8Z" fill="${c}"/><circle cx="6" cy="8" r="2" fill="${c}"/><circle cx="2" cy="4" r="1.6" fill="${c}"/><circle cx="3" cy="12" r="1.6" fill="${c}"/><circle cx="17" cy="28" r="5" fill="#fff"/>`],
+ ['star','별펜',c=>`<path d="M17 1L21 10L31 11L23 18L26 28L17 22L8 28L11 18L3 11L13 10Z" fill="${c}"/><path d="M14 25H20V40H14Z" fill="#444060"/>`],
+ ['bead','구슬펜',c=>`<circle cx="17" cy="8" r="7" fill="${c}"/><circle cx="17" cy="21" r="6" fill="${c}"/><circle cx="17" cy="33" r="6" fill="${c}"/><path d="M14 5L16 4M15 19L17 18M15 31L17 30" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>`],
+ ['fill','페인트',c=>`<path d="M5 16L18 5L31 20L17 36Q13 39 9 35L4 24Q2 19 5 16Z" fill="#b9bfd0"/><path d="M5 17L31 20L17 36Q13 39 9 35Z" fill="${c}"/><path d="M4 22Q-1 34 3 38Q8 36 6 25Z" fill="${c}"/>`],
+ ['erase','지우개',()=>`<path d="M8 6H26V24H8Z" fill="#ff9db0"/><path d="M8 20H26V40H8Z" fill="#1f8fe5"/><path d="M8 27H26" stroke="#fff" stroke-width="3"/>`],
+ ['stick','스티커',()=>`<path d="M4 8H30V28L20 38H4Z" fill="#ffd02e"/><path d="M30 28H20V38Z" fill="#e3a900"/><path d="M17 31C6 24 8 14 13 14Q16 14 17 18Q18 14 21 14C26 14 28 24 17 31Z" fill="#ff4a5f"/>`]];
+const SIZES=[14,28,50,84];
+
+/* ===== 9. 상태와 캔버스 ===== */
+const $=i=>document.getElementById(i),N=1000;
+const mk=()=>{const c=document.createElement('canvas');c.width=c.height=N;return c};
+const cP=$('cP'),cL=$('cL'),cT=$('cT'),P=cP.getContext('2d'),L=cL.getContext('2d'),TT=cT.getContext('2d');
+/* 아이패드처럼 큰 화면에서는 선과 스티커를 두 배로 또렷하게 */
+const K=Math.min(screen.width,screen.height)>=700?2:1,NK=N*K;cL.width=cL.height=cT.width=cT.height=NK;TT.scale(K,K);
+const W1=mk(),WX=W1.getContext('2d',{willReadFrequently:true});
+const S1=mk(),SX=S1.getContext('2d'),X1=mk(),XX=X1.getContext('2d'),M1=mk(),MX=M1.getContext('2d'),M2=mk(),NX=M2.getContext('2d');
+let pen='crayon',size=1,kind='기본',paint=COLORS.기본[0],stk=STICK[0],inside=true;
+let lv=0,idx=0,key='',mode='color',step=0,wall=null,stickers=[],undo=[],pool=[],dirty=false,tab=0;
+const store={get:k=>{try{return localStorage.getItem('gn:'+k)}catch{return null}},set:(k,v)=>{try{localStorage.setItem('gn:'+k,v)}catch{}},del:k=>{try{localStorage.removeItem('gn:'+k)}catch{}},
+ keys:()=>{try{return Object.keys(localStorage).filter(k=>k.startsWith('gn:t:')).map(k=>k.slice(5))}catch{return[]}}};
+let dbp;const idb=(m,...a)=>{dbp??=new Promise((r,j)=>{const q=indexedDB.open('grimnori',1);q.onupgradeneeded=()=>q.result.createObjectStore('w');q.onsuccess=()=>r(q.result);q.onerror=()=>j()});
+ return dbp.then(d=>new Promise((r,j)=>{const q=d.transaction('w',m=='get'?'readonly':'readwrite').objectStore('w')[m](...a);q.onsuccess=()=>r(q.result);q.onerror=()=>j()})).catch(()=>null)};
+
+/* 종이 결 무늬(크레용·색연필) */
+const grain=(()=>{const c=document.createElement('canvas');c.width=c.height=200;const x=c.getContext('2d'),d=x.createImageData(200,200);
+ for(let i=0;i<40000;i++){const px=i%200,py=i/200|0,v=Math.sin(px*.9+Math.sin(py*.7)*2)*Math.cos(py*.8+Math.sin(px*.5)*2)*.5+Math.random()*1.05;d.data[i*4+3]=v>.18?235:v>0?120:25}
+ x.putImageData(d,0,0);return x.createPattern(c,'repeat')})();
+
+/* 소리: 버튼음, 펜 소리, 말소리 */
+let ac,out,nz,nf,ng,sound=store.get('mute')!='1',tts=null;
+function audio(){try{
+  if(!ac){try{navigator.audioSession.type='playback'}catch{}          /* 아이폰 무음 스위치에서도 나게 */
+    ac=new(window.AudioContext||window.webkitAudioContext)();const cp=ac.createDynamicsCompressor();out=ac.createGain();out.gain.value=1;out.connect(cp).connect(ac.destination);
+    const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+    nz=ac.createBufferSource();nz.buffer=b;nz.loop=true;nf=ac.createBiquadFilter();nf.type='bandpass';ng=ac.createGain();ng.gain.value=0;nz.connect(nf).connect(ng).connect(out);nz.start()}
+  return ac.state=='running'?null:ac.resume()}catch{return null}}
+for(const t of['touchend','pointerup','click','keydown'])addEventListener(t,()=>{if(sound)audio()},{capture:true,passive:true});
+const beep=(fq,t=.14,at=0,v=.4)=>{if(!sound)return;const go=()=>{try{const o=ac.createOscillator(),g=ac.createGain(),n=ac.currentTime+at+.01;o.type='triangle';o.frequency.setValueAtTime(fq,n);o.frequency.exponentialRampToValueAtTime(fq*1.4,n+t);g.gain.setValueAtTime(.001,n);g.gain.linearRampToValueAtTime(v,n+.01);g.gain.exponentialRampToValueAtTime(.001,n+t);o.connect(g).connect(out);o.start(n);o.stop(n+t+.02)}catch{}};const w=audio();w?w.then(()=>setTimeout(go,150),()=>{}):ac&&(ac.currentTime<.15?setTimeout(go,150):go())};
+const tune=()=>[523,659,784,1047].forEach((q,i)=>beep(q,.28,i*.13,.45));
+/* 펜이 움직이는 빠르기에 맞춰 사각사각 */
+const PS={crayon:[1500,.9,.9],pencil:[3400,1.1,.8],marker:[2300,3,1],brush:[700,.8,1],hi:[1900,3,.9],spray:[5200,.6,.8],erase:[950,1.2,1]};
+const scratch=v=>{const p=PS[pen];if(!sound||!ac||ac.state!='running'||!p)return;const n=ac.currentTime,g=ng.gain;nf.frequency.value=p[0]*(.9+Math.random()*.2);nf.Q.value=p[1];
+  g.cancelScheduledValues(n);g.setTargetAtTime(Math.min(1,.25+v/60)*p[2]*.5,n,.015);g.setTargetAtTime(0,n+.07,.04);
+  if((paint.k=='g'||paint.g)&&pen!='erase'&&Math.random()<.16)beep(1500+Math.random()*1400,.16,0,.12)};
+const plink=i=>beep([523,587,659,784,880,1047][i%6],.13,0,.3);
+const say=t=>{if(!sound)return;const ko=()=>speechSynthesis.getVoices().find(v=>/^ko/i.test(v.lang));
+  try{const v=window.speechSynthesis&&ko();if(!v&&tts){tts.speak(t,{language:'ko'}).catch(()=>{});return}
+    if(!window.speechSynthesis)return;speechSynthesis.cancel();const u=new SpeechSynthesisUtterance(t);u.lang='ko-KR';if(v)u.voice=v;u.rate=.9;u.pitch=1.2;speechSynthesis.speak(u)}catch{}};
+try{speechSynthesis.getVoices()}catch{}
+if(window.claude?.use)window.claude.use('tts').then(t=>tts=t).catch(()=>{});
+
+/* ===== 10. 색 계산 ===== */
+const hex=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mix=(a,b,t)=>{a=hex(a);b=hex(b);return`rgb(${a.map((v,i)=>v+(b[i]-v)*t|0)})`};
+const colAt=(p,d)=>{if(p.k!='r')return p.c;const n=p.s.length,t=(d/90)%n,i=t|0;return mix(p.s[i],p.s[(i+1)%n],t-i)};
+const twinkle=(c,x,y,r)=>{c.beginPath();for(let i=0;i<8;i++){const q=i%2?r*.24:r,a=i*Math.PI/4;c.lineTo(x+q*Math.cos(a),y+q*Math.sin(a))}c.fill()};
+const speck=(c,x,y,p)=>{const v=Math.random();c.fillStyle=v<.5?'#ffffff':v<.7?'#fff3b0':v<.85&&p.k=='g'?mix(p.c,'#000000',.28):'#ffe6fb';c.globalAlpha=.55+Math.random()*.45;
+ if(Math.random()<.13)twinkle(c,x,y,7+Math.random()*9);else{const r=1.2+Math.random()*2.3;c.fillRect(x-r,y-r,r*2,r*2)}c.globalAlpha=1};
+const starPath=(c,x,y,r,a)=>{c.beginPath();for(let i=0;i<10;i++){const q=i%2?r*.5:r,t=a+i*Math.PI/5;c.lineTo(x+q*Math.cos(t),y+q*Math.sin(t))}c.closePath();c.fill()};
+
+/* ===== 11. 칸 찾기(색 채우기·칸 안에만 칠하기) ===== */
+function region(x,y,free){
+  let W,px;if(free){px=new Uint32Array(P.getImageData(0,0,N,N).data.buffer)}else W=wall;
+  x|=0;y|=0;let i=y*N+x,ok;
+  if(free){const s=px[i],r=s&255,g=s>>8&255,b=s>>16&255;ok=j=>{const v=px[j];return Math.abs((v&255)-r)+Math.abs((v>>8&255)-g)+Math.abs((v>>16&255)-b)<90}}
+  else{ok=j=>W[j]<110;if(!ok(i)){let f=-1;for(let r=2;r<26&&f<0;r+=2)for(let a=0;a<16;a++){const X=x+r*Math.cos(a*Math.PI/8)|0,Y=y+r*Math.sin(a*Math.PI/8)|0;if(X>=0&&Y>=0&&X<N&&Y<N&&ok(Y*N+X)){f=Y*N+X;break}}if(f<0)return null;i=f}}
+  const img=MX.createImageData(N,N),o=new Uint32Array(img.data.buffer),st=[i];let a=N,b=N,c=0,d=0,area=0;
+  while(st.length){let j=st.pop();if(o[j])continue;const Y=j/N|0,s=Y*N;let l=j,r=j;while(l>s&&!o[l-1]&&ok(l-1))l--;while(r<s+N-1&&!o[r+1]&&ok(r+1))r++;
+    a=Math.min(a,l-s);c=Math.max(c,r-s);b=Math.min(b,Y);d=Math.max(d,Y);area+=r-l+1;
+    let up=0,dn=0;for(let q=l;q<=r;q++){o[q]=0xff000000;
+      if(Y>0){const u=q-N,k=!o[u]&&ok(u);if(k&&!up)st.push(u);up=k}
+      if(Y<N-1){const u=q+N,k=!o[u]&&ok(u);if(k&&!dn)st.push(u);dn=k}}}
+  MX.putImageData(img,0,0);NX.clearRect(0,0,N,N);
+  const g=free?2:Math.max(2,LV[lv].w*.36);for(let t=0;t<8;t++)NX.drawImage(M1,g*Math.cos(t*Math.PI/4),g*Math.sin(t*Math.PI/4));NX.drawImage(M1,0,0);
+  return{a,b,c:c+1,d:d+1,area}}
+function fill(x,y){
+  const r=region(x,y,mode!='color'||lv<0);if(!r)return false;
+  snap();XX.globalCompositeOperation='source-over';XX.clearRect(0,0,N,N);XX.drawImage(M2,0,0);XX.globalCompositeOperation='source-in';
+  if(paint.k=='r'){const g=XX.createLinearGradient(r.a,r.b,r.a+(r.c-r.a)*.35,r.d);paint.s.forEach((c,i)=>g.addColorStop(i/(paint.s.length-1),c));XX.fillStyle=g}else XX.fillStyle=paint.c;
+  XX.fillRect(0,0,N,N);
+  if(paint.k=='g'||paint.g){XX.globalCompositeOperation='source-atop';for(let i=(r.c-r.a)*(r.d-r.b)/170;i>0;i--)speck(XX,r.a+Math.random()*(r.c-r.a),r.b+Math.random()*(r.d-r.b),paint)}
+  XX.globalCompositeOperation='source-over';P.drawImage(X1,0,0);return true}
+
+/* ===== 12. 펜으로 그리기 ===== */
+let cur=null,lastPen=0;
+function snap(){const c=pool.pop()||mk(),x=c.getContext('2d');x.drawImage(cP,0,0);undo.push({p:c,s:stickers.slice()});if(undo.length>12)pool.push(undo.shift().p);dirty=true;btn();return c}
+function seg(a,b){
+  const w=cur.w,len=Math.hypot(b.x-a.x,b.y-a.y),er=pen=='erase';if(!len&&cur.d)return;
+  const n=Math.max(1,Math.ceil(len/7));SX.lineCap=pen=='hi'?'butt':'round';SX.lineJoin='round';let R=w;
+  for(let i=0;i<n;i++){const t=i/n,u=(i+1)/n,x0=a.x+(b.x-a.x)*t,y0=a.y+(b.y-a.y)*t,x1=a.x+(b.x-a.x)*u+(len?0:.1),y1=a.y+(b.y-a.y)*u,c=er?'#ffffff':colAt(paint,cur.d);
+    SX.strokeStyle=SX.fillStyle=c;
+    if(pen=='spray'){for(let k=0;k<w*.35;k++){const q=Math.random()*Math.PI*2,r=Math.sqrt(Math.random())*w*.9;SX.fillRect(x1+r*Math.cos(q),y1+r*Math.sin(q),2.6,2.6)}if((paint.k=='g'||paint.g)&&Math.random()<.7){const q=Math.random()*7;speck(SX,x1+w*.6*Math.cos(q)*Math.random(),y1+w*.6*Math.sin(q),paint)}}
+    else if(pen=='star'||pen=='bead'){const gap=pen=='star'?w*1.5:w*.95;if(cur.d>=cur.nx){cur.nx=cur.d+gap;cur.cn++;plink(cur.cn);const cc=paint.k=='r'?colAt(paint,cur.cn*90):c;SX.fillStyle=cc;
+        if(pen=='star')starPath(SX,x1,y1,w*.72,cur.cn*.7);else{SX.beginPath();SX.arc(x1,y1,w*.46,0,7);SX.fill();SX.fillStyle='#ffffffb0';SX.beginPath();SX.arc(x1-w*.14,y1-w*.16,w*.12,0,7);SX.fill()}
+        if(paint.k=='g'||paint.g)for(let k=0;k<w*.3;k++){const q=Math.random()*7,r=Math.random()*w*.4;speck(SX,x1+r*Math.cos(q),y1+r*Math.sin(q),paint)}}}
+    else{let lw=w;if(pen=='pencil')lw=Math.max(5,w*.42);if(pen=='brush'){cur.v+=((Math.max(.45,1.5-len/45))-cur.v)*.12;lw=w*cur.v}if(pen=='erase')lw=w*1.3;
+      SX.lineWidth=lw;R=Math.max(R,lw);SX.beginPath();SX.moveTo(x0,y0);SX.lineTo(x1,y1);SX.stroke();
+      if(!er&&(paint.k=='g'||paint.g)){const m=(Math.max(1,len/n)*lw)/75;for(let k=m;k>0;k--)if(k>=1||Math.random()<k){const q=Math.random()*Math.PI*2,r=Math.random()*lw*.44;speck(SX,x1+r*Math.cos(q),y1+r*Math.sin(q),paint)}}}
+    cur.d+=len/n||.01}
+  const g=R*1.2+18;show(Math.min(a.x,b.x)-g,Math.min(a.y,b.y)-g,Math.max(a.x,b.x)+g,Math.max(a.y,b.y)+g)}
+function show(x,y,X,Y){x=Math.max(0,x|0);y=Math.max(0,y|0);const w=Math.min(N,Math.ceil(X))-x,h=Math.min(N,Math.ceil(Y))-y;if(w<1||h<1)return;
+  XX.globalCompositeOperation='copy';XX.save();XX.beginPath();XX.rect(x,y,w,h);XX.clip();XX.clearRect(x,y,w,h);XX.globalCompositeOperation='source-over';XX.drawImage(S1,x,y,w,h,x,y,w,h);
+  XX.globalCompositeOperation='destination-in';if(pen=='crayon'||pen=='pencil'){XX.fillStyle=grain;XX.fillRect(x,y,w,h)}if(cur.mask)XX.drawImage(M2,x,y,w,h,x,y,w,h);XX.restore();XX.globalCompositeOperation='source-over';
+  P.drawImage(cur.base,x,y,w,h,x,y,w,h);if(pen=='hi'){P.globalAlpha=.55;P.globalCompositeOperation='multiply'}P.drawImage(X1,x,y,w,h,x,y,w,h);P.globalAlpha=1;P.globalCompositeOperation='source-over'}
+const at=e=>{const r=cP.getBoundingClientRect();return{x:(e.clientX-r.left)*N/r.width,y:(e.clientY-r.top)*N/r.height}};
+const stSize=()=>[90,140,210,320][size];
+function drawStickers(){TT.clearRect(0,0,N,N);TT.textAlign='center';TT.textBaseline='middle';for(const s of stickers){TT.font=s.z+'px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif';TT.fillText(s.e,s.x,s.y+s.z*.06)}}
+/* 애플펜슬은 세게 누를수록 굵게 */
+const force=e=>e.pointerType=='pen'&&e.pressure?.6+e.pressure*.9:1;
+cP.addEventListener('pointerdown',e=>{
+  e.preventDefault();if(e.pointerType=='pen'){lastPen=e.timeStamp;
+    /* 손바닥이 먼저 닿았으면 그 자국을 지우고 펜슬로 그림 */
+    if(cur&&cur.t){const u=undo.pop();if(u){P.drawImage(u.p,0,0);pool.push(u.p);stickers=u.s;drawStickers()}cur=null}}
+  if(cur||e.button>0||(e.pointerType=='touch'&&lastPen&&e.timeStamp-lastPen<3000))return;
+  const p=at(e);try{cP.setPointerCapture(e.pointerId)}catch{}
+  if(pen=='fill'){if(fill(p.x,p.y))beep(520);return}
+  if(pen=='stick'){snap();const s={e:stk,x:p.x,y:p.y,z:stSize()};stickers=[...stickers,s];cur={id:e.pointerId,s,t:e.pointerType=='touch'};drawStickers();beep(700);return}
+  if(pen=='erase'){const h=stickers.findLastIndex?.(s=>Math.hypot(s.x-p.x,s.y-p.y)<s.z*.45)??-1;if(h>=0){snap();stickers=stickers.filter((_,i)=>i!=h);drawStickers();beep(330);return}}
+  const mask=inside&&mode=='color'&&lv>=0&&pen!='erase'&&!!region(p.x,p.y);
+  SX.clearRect(0,0,N,N);cur={id:e.pointerId,t:e.pointerType=='touch',base:snap(),mask,w:SIZES[size]*force(e),d:0,nx:0,cn:0,v:1,q:p,m:p};seg(p,p);scratch(8)});
+cP.addEventListener('pointermove',e=>{if(!cur||e.pointerId!=cur.id)return;e.preventDefault();
+  if(cur.s){Object.assign(cur.s,at(e));drawStickers();return}
+  if(e.pointerType=='pen')lastPen=e.timeStamp;
+  const ev=e.getCoalescedEvents?.()||[];for(const q of ev.length?ev:[e]){const p=at(q),o=cur.q;if(!cur.t)cur.w+=(SIZES[size]*force(q)-cur.w)*.25;if(Math.hypot(p.x-o.x,p.y-o.y)<2)continue;const m={x:(o.x+p.x)/2,y:(o.y+p.y)/2},a=cur.m;let z=a;
+    const k=Math.max(1,Math.ceil(Math.hypot(m.x-a.x,m.y-a.y)/22));for(let i=1;i<=k;i++){const t=i/k,v=1-t,w={x:v*v*a.x+2*v*t*o.x+t*t*m.x,y:v*v*a.y+2*v*t*o.y+t*t*m.y};seg(z,w);z=w}cur.m=m;cur.q=p;scratch(Math.hypot(p.x-o.x,p.y-o.y))}});
+const end=e=>{if(!cur||e.pointerId!=cur.id)return;if(!cur.s&&cur.d>.02)seg(cur.m,cur.q);cur=null;later()};
+cP.addEventListener('pointerup',end);cP.addEventListener('pointercancel',end);
+for(const t of['touchstart','touchmove'])$('paper').addEventListener(t,e=>e.preventDefault(),{passive:false});
+document.addEventListener('gesturestart',e=>e.preventDefault());
+
+/* ===== 13. 화면: 그리기 ===== */
+/* 순서대로 그리기: 선 길이가 비슷하도록 단계를 나눔 */
+const steps=()=>{const es=elems(lv,idx),w=es.map(e=>{_p.setAttribute('d',e.d);return _p.getTotalLength()*Math.hypot(...(e.m||[1,0]).slice(0,2))}),all=w.reduce((p,c)=>p+c,0),k=Math.min(es.length,[5,7,9,10,12][lv]),r=[];
+  let s=0;w.forEach((v,i)=>{s+=v;if(s>=all*(r.length+1)/k-.01||i==es.length-1)r.push(i+1)});return r};
+function lines(){
+  L.setTransform(1,0,0,1,0,0);L.clearRect(0,0,NK,NK);wall=null;$('trace').hidden=mode!='trace'||lv<0;$('inside').hidden=mode=='trace'||lv<0;
+  if(lv<0)return;const es=elems(lv,idx),w=LV[lv].w,W=w*K;
+  if(mode=='trace'){const s=steps(),fr=step?s[step-1]:0;drawArt(L,NK,es,{w:W*.8,color:'#b9c3d6',upto:fr});
+    const t=mk();t.width=t.height=NK;const x=t.getContext('2d');drawArt(x,NK,es,{w:W,color:'#ff4a5f',from:fr,upto:s[step],dash:[W*.4,W*2.4]});L.drawImage(t,0,0);
+    $('stepn').textContent=`${step+1} / ${s.length}`;$('next').textContent=step<s.length-1?'다음':'이제 색칠해요';return}
+  drawArt(L,NK,es,{w:W});WX.clearRect(0,0,N,N);drawArt(WX,N,es,{w});const d=WX.getImageData(0,0,N,N).data;wall=new Uint8Array(N*N);for(let i=0;i<N*N;i++)wall[i]=d[i*4+3]}
+const btn=()=>$('undo').disabled=!undo.length;
+async function openArt(a,b,k){
+  lv=a;idx=b;key=k||'b'+a+'-'+b;mode='color';step=0;undo.forEach(u=>pool.push(u.p));undo=[];pool.length=Math.min(pool.length,13);stickers=[];dirty=false;cur=null;
+  inside=a>=0&&a<2;P.fillStyle='#fff';P.fillRect(0,0,N,N);drawStickers();
+  const nm=a<0?'자유 그리기':LV[a].list[b][0];$('name').textContent=nm;$('mode').hidden=a<0;$('mode').textContent='따라 그리기';$('inside').hidden=a<0;
+  $('home').hidden=true;$('draw').hidden=false;lines();layout();ui();btn();beep(620);say(nm);
+  const my=key,r=store.get('t:'+key)&&await idb('get',key);if(r&&r.p&&key==my&&!dirty){const im=new Image;im.onload=()=>{if(key==my&&!dirty){P.drawImage(im,0,0);stickers=r.s||[];drawStickers()}};im.src=r.p}}
+function layout(){const r=$('stage').getBoundingClientRect(),s=Math.floor(Math.min(r.width-10,r.height-12));$('paper').style.width=$('paper').style.height=Math.max(120,s)+'px'}
+const ro=new ResizeObserver(layout);ro.observe($('stage'));
+const flat=(size,ln=true)=>{const c=document.createElement('canvas');c.width=c.height=size;const x=c.getContext('2d');x.imageSmoothingQuality='high';x.fillStyle='#fff';x.fillRect(0,0,size,size);x.drawImage(cP,0,0,size,size);if(ln&&mode=='color')x.drawImage(cL,0,0,size,size);x.drawImage(cT,0,0,size,size);return c};
+let tm;const later=()=>{clearTimeout(tm);tm=setTimeout(keep,1500)};
+function keep(){clearTimeout(tm);if(!dirty||!key||cur)return;dirty=false;
+  const t=document.createElement('canvas');t.width=t.height=24;const x=t.getContext('2d');x.drawImage(cP,0,0,24,24);
+  if(!stickers.length&&x.getImageData(0,0,24,24).data.every(v=>v>252)){store.del('t:'+key);store.del('d:'+key);idb('delete',key);return}
+  const m=mode;if(lv>=0&&mode!='color'){mode='color';lines()}store.set('t:'+key,flat(220).toDataURL('image/jpeg',.8));if(m!=mode){mode=m;lines()}
+  idb('put',{p:cP.toDataURL('image/png'),s:stickers},key)}
+document.addEventListener('visibilitychange',()=>document.hidden&&keep());addEventListener('pagehide',keep);
+
+/* 도구 상자 */
+const paintIcon=p=>{const c=document.createElement('canvas');c.width=c.height=84;const x=c.getContext('2d');if(p.k=='r'){const g=x.createLinearGradient(0,8,0,76);p.s.forEach((s,i)=>g.addColorStop(i/(p.s.length-1),s));x.fillStyle=g}else x.fillStyle=p.c;x.fillRect(0,0,84,84);if(p.k=='g'||p.g)for(let i=0;i<46;i++)speck(x,Math.random()*84,Math.random()*84,p);return c};
+const B=(t,on,fn,o={})=>{const b=document.createElement('button');if(o.html!=null)b.innerHTML=o.html;else if(typeof t=='string')b.textContent=t;else b.append(t);b.setAttribute('aria-pressed',!!on);if(o.cls)b.className=o.cls;if(o.label)b.setAttribute('aria-label',o.label);b.onclick=fn;return b};
+function ui(){
+  const c=paint.k=='r'?paint.s[0]:paint.c,sx=$('pens').scrollLeft;
+  $('pens').replaceChildren(...PENS.map(([k,n,ic])=>B(n,pen==k,()=>{pen=k;beep(440,.07);ui()},{html:`<svg viewBox="0 0 34 40" aria-hidden="true">${ic(c)}</svg>${n}`})));$('pens').scrollLeft=sx;
+  $('sizes').replaceChildren(...[8,15,23,32].map((d,i)=>{const s=document.createElement('i');s.style.width=s.style.height=d+'px';return B(s,size==i,()=>{size=i;ui()},{label:['가늘게','보통','굵게','아주 굵게'][i]})}));
+  $('inside').setAttribute('aria-pressed',inside);const st=pen=='stick';
+  $('kinds').replaceChildren(...(st?[Object.assign(document.createElement('span'),{textContent:'스티커를 고르고 그림을 콕 눌러요',style:'line-height:40px;font-size:16px'})]:Object.keys(COLORS).map(k=>B(k,kind==k,()=>{kind=k;paint=COLORS[k][0];if(pen=='erase')pen='crayon';$('sw').scrollLeft=0;ui()},{cls:'chip'}))));
+  const sig=st?'st':kind;if($('sw').dataset.k!=sig){$('sw').dataset.k=sig;$('sw').scrollLeft=0;
+    $('sw').replaceChildren(...(st?STICK.map(s=>B(s,0,()=>{stk=s;beep(600,.07);ui()},{cls:'st'})):COLORS[kind].map((p,i)=>B(paintIcon(p),0,()=>{paint=p;if(pen=='erase')pen='crayon';beep(560,.07);ui()},{label:kind+' 색 '+(i+1)}))))}
+  [...$('sw').children].forEach((b,i)=>b.setAttribute('aria-pressed',st?STICK[i]==stk:COLORS[kind][i]==paint))}
+$('inside').onclick=()=>{inside=!inside;ui()};
+$('undo').onclick=()=>{const u=undo.pop();if(!u)return;P.drawImage(u.p,0,0);pool.push(u.p);stickers=u.s;drawStickers();dirty=true;btn();beep(300,.09);later()};
+$('clear').onclick=()=>$('ask').hidden=false;$('no').onclick=()=>$('ask').hidden=true;
+$('yes').onclick=()=>{$('ask').hidden=true;snap();stickers=[];P.fillStyle='#fff';P.fillRect(0,0,N,N);drawStickers();if(mode=='trace'){step=0;lines()}later()};
+$('mode').onclick=()=>{mode=mode=='trace'?'color':'trace';step=0;$('mode').textContent=mode=='trace'?'색칠하기':'따라 그리기';if(mode=='trace'){if(['fill','stick','erase','spray'].includes(pen))pen='marker';say('점선을 따라 그려요')}lines();ui()};
+$('next').onclick=()=>{beep(520+step*50);if(step<steps().length-1){step++;lines()}else{mode='color';$('mode').textContent='따라 그리기';lines();ui();say('이제 색칠해요')}};
+$('back').onclick=()=>{keep();home()};
+
+/* 완성! */
+let blob=null,dl=null;
+if(window.claude?.use)window.claude.use('downloads').then(d=>dl=d).catch(()=>{});
+$('done').onclick=()=>{$('more').hidden=false;const c=flat(N),u=c.toDataURL('image/png');dirty=true;keep();store.set('d:'+key,'1');$('rimg').src=u;c.toBlob(b=>blob=b);$('rhint').textContent='그림을 길게 누르면 사진으로 저장할 수 있어요.';
+  $('save').hidden=!!window.claude?.use&&!dl;$('result').hidden=false;tune();say('참 잘했어요!');party()};
+$('more').onclick=()=>$('result').hidden=true;$('other').onclick=()=>{$('result').hidden=true;home()};
+$('save').onclick=async()=>{const n='그림_'+$('name').textContent.replace(/[^가-힣A-Za-z0-9]/g,'')+'.png';if(!blob)return;
+  try{if(dl){await dl.save({filename:n,data:blob});$('rhint').textContent='저장했어요!';return}
+    const f=new File([blob],n,{type:'image/png'});if(matchMedia('(pointer:coarse)').matches&&navigator.canShare?.({files:[f]})){await navigator.share({files:[f]});return}
+    const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=n;a.click();$('rhint').textContent='저장했어요! 다운로드 폴더를 보세요.'}catch{$('rhint').textContent='저장이 안 되면 그림을 길게 눌러 주세요.'}};
+function party(){if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;const c=$('conf'),x=c.getContext('2d'),W=c.width=innerWidth,H=c.height=innerHeight,p=Array.from({length:90},()=>({x:Math.random()*W,y:-Math.random()*H*.6,v:3+Math.random()*4,s:6+Math.random()*8,a:Math.random()*7,c:RB[Math.random()*7|0]}));let n=0;
+  (function go(){x.clearRect(0,0,W,H);if(n++>190||$('result').hidden)return;for(const q of p){q.y+=q.v;q.a+=.06;x.fillStyle=q.c;starPath(x,q.x+Math.sin(q.a)*12,q.y,q.s,q.a)}requestAnimationFrame(go)})()}
+
+/* ===== 14. 화면: 그림 고르기 ===== */
+const STAR='<svg class="star" viewBox="0 0 34 34" aria-hidden="true"><path d="M17 2L22 12L33 13L25 21L27 32L17 27L7 32L9 21L1 13L12 12Z" fill="#ff4a5f" stroke="#fff" stroke-width="2"/></svg>';
+function home(){key='';$('draw').hidden=true;$('home').hidden=false;grid()}
+function card(k,name,open,make){const b=document.createElement('button'),t=k&&store.get('t:'+k);let v;if(t){v=new Image;v.src=t;v.alt=''}else v=make();b.append(v,name);if(k&&store.get('d:'+k))b.insertAdjacentHTML('beforeend',STAR);b.onclick=open;return b}
+function thumb(a,i){const c=document.createElement('canvas');c.width=c.height=260;drawArt(c.getContext('2d'),260,elems(a,i),{w:LV[a].w*.245});return c}
+/* 도안을 새로 그리기 전에 칠한 그림은 사진으로 보여 줌 */
+function old(k){$('rimg').src=store.get('t:'+k);blob=null;$('save').hidden=$('more').hidden=true;$('rhint').textContent='예전 도안에 그린 그림이에요.';$('result').hidden=false}
+function grid(){
+  $('tabs').replaceChildren(...[...LV.map(l=>l.age),'내 그림'].map((n,i)=>B(n,tab==i,()=>{tab=i;store.set('tab',i);beep(440+i*60,.08);grid();$('home').scrollTop=Math.min($('home').scrollTop,$('hero').offsetHeight)})));
+  const g=$('grid');
+  if(tab<5){const l=LV[tab];$('ltitle').textContent=l.t;$('lcount').textContent=`완성 ${l.list.filter((_,i)=>store.get('d:b'+tab+'-'+i)).length} / ${l.list.length}`;
+    g.replaceChildren(...l.list.map((x,i)=>card('b'+tab+'-'+i,x[0],()=>openArt(tab,i),()=>thumb(tab,i))))}
+  else{const ks=store.keys().sort((a,b)=>a<b?1:-1);$('ltitle').textContent=ks.length?'내가 그린 그림':'첫 그림을 그려 볼까요?';$('lcount').textContent=ks.length?ks.length+'장':'';
+    const nw=card('','새 그림 그리기',()=>openArt(-1,0,'free'+Date.now()),()=>{const d=document.createElement('div');d.className='new';d.innerHTML='<svg width="60%" viewBox="0 0 60 60" aria-hidden="true"><path d="M30 8V52M8 30H52" stroke="#1f8fe5" stroke-width="10" stroke-linecap="round"/></svg>';return d});
+    g.replaceChildren(nw,...ks.map(k=>{const fr=k.startsWith('free');if(/^\d/.test(k))return card(k,'예전 그림',()=>old(k),()=>document.createElement('canvas'));const[a,i]=k.slice(1).split('-').map(Number);return fr||LV[a]?.list[i]?card(k,fr?'자유 그림':LV[a].list[i][0],()=>fr?openArt(-1,0,k):openArt(a,i),()=>document.createElement('canvas')):''}))}}
+/* 첫 화면 그림 */
+{const x=$('heroC').getContext('2d'),put=(e,X,Y,s,fl,w=5)=>{const t=mk();drawArt(t.getContext('2d'),N,fit(e.flat(9)),{w:w/s*.42,fill:fl});x.drawImage(t,X,Y,1000*s,1000*s)};
+ const sf=(y,c)=>{x.fillStyle=c;x.beginPath();x.moveTo(0,y+40);x.bezierCurveTo(400,y-70,700,y+90,1000,y);x.bezierCurveTo(1250,y-60,1450,y+40,1600,y+40);x.lineTo(1600,600);x.lineTo(0,600);x.fill()};
+ put(A.무지개(),470,130,.66,[...RB.slice(0,1),'#ff8a1f','#ffd91f','#35c759','#bfe6ff','#fff','#fff']);
+ sf(470,'#35b862');sf(530,'#249a4e');
+ put(A.열기구(),255,175,.27,['#ff4a5f','#ffd02e','#c9793a','#fff']);put(A.로켓(),1085,165,.27,['#ff4a5f','#ff4a5f','#ffb81f','#fff','#7fd0ff','#1f8fe5']);
+ const br='#c98a4b',sk='#ffe1c9',pk='#ff9fb8',ax='#ffc2d9',gl='#ff7fa9',hr='#8a4b36';
+ put(bd('우파루파',{eye:'h'}),400,318,.27,[ax,ax,ax,ax,'#fff0f5',ax,ax,gl,gl,gl,gl,gl,gl,ax,pk,pk,'#ffa9c8','#ffa9c8']);
+ put(person({d:'구름',hat:'별'}),620,262,.33,[hr,sk,sk,sk,'#cfe4ff','#fff','#8fbcff','#ffd02e','#fff','#fff',sk,pk,pk,hr,'#ffd02e','#ffd02e','#ffd02e']);
+ put(FUN.딸기차('곰'),850,300,.31,[br,'#ffd9b0',br,'#ffd9b0',br,pk,pk,'#ffe9cf','#ff4a5f',...Array(7).fill('#ffe27a'),'#3fbf62','#4a3a55','#fff','#4a3a55','#fff'])}
+const mute=()=>$('mute').textContent=sound?'소리 켜짐':'소리 꺼짐';$('mute').onclick=()=>{sound=!sound;store.set('mute',sound?'0':'1');mute();if(sound)tune();else try{ng.gain.cancelScheduledValues(0);ng.gain.value=0;speechSynthesis.cancel();tts?.stop()}catch{}};mute();
+tab=Math.min(5,+store.get('tab')||0);ui();home();
+}
+</script>
+<script>/* 한 번 열면 인터넷 없이도 켜지게 저장 */if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.serviceWorker.register('sw.js').catch(()=>{});try{navigator.storage.persist()}catch{}</script>
+</body>
+</html>
